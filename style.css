@@ -671,3 +671,12 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 .pip.tri.think .lidt { animation: none; }
 .pip.tri.happy .eye .pupil { animation: k-wow 1.300s both; } .pip.tri.sad .eye .pupil { animation: k-gasp-pupil 1.400s both; }
 .pip.tri.sad .lidt { animation: lid-sad-l .5s .7s var(--out) both; }
+
+/* ================= lettertype: Encode Sans Expanded (breed, dus iets kleinere maten) ================= */
+body { font-family: "Encode Sans Expanded", ui-rounded, -apple-system, "Segoe UI", sans-serif; font-size: 15px; }
+h1 { font-size: 25px; } .how { font-size: 20px; } .bubble .q { font-size: 16px; } .asker.big .bubble .q { font-size: 19px; }
+.unit b { font-size: 16px; } .unit small { font-size: 10.5px; }
+button.big { font-size: 14px; letter-spacing: .05em; }
+.opts button { font-size: 14.5px; } .node .go { font-size: 12px; }
+.lbar .fb { font-size: 19px; } .tcard b { font-size: 18px; } .tcard small { font-size: 9px; letter-spacing: .03em; }
+.seg button { font-size: 12.5px; } .kicker { font-size: 11.5px; } .cap { font-size: 11px; }
