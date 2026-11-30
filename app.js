@@ -664,7 +664,7 @@ function render() {
   document.body.classList.toggle('testing', view.name === 'session');
   watchPips(); // in de les kun je de pagina niet wegvegen
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.go === view.name));
-  const ans = $('#ans') || $('#bosstext'); if (ans) ans.focus();
+  // het typvak krijgt niet vanzelf de cursor: je tikt er zelf op als je wilt typen
 }
 
 /* ---------- events ---------- */
