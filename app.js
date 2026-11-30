@@ -117,7 +117,7 @@ function weakTopics() { // onderwerpen waar je relatief veel fouten maakt
   return new Set(Object.keys(stat).filter(k => stat[k].reps >= 5 && stat[k].wrong / stat[k].reps >= 0.4));
 }
 function plan(deckId, topicId) {
-  const t = today(), pool = S.cards.filter(c => (!deckId || c.deck === deckId) && (!topicId || c.topic === topicId));
+  const t = today(), pool = S.cards.filter(c => (!deckId || c.deck === deckId) && (!topicId || c.topic === topicId) && (!S.settings.onlyOpen || c.type === "open")); // modus "alleen open vragen"
   // 1. wat je eerder fout had komt vooraan
   const due = pool.filter(c => c.reps && c.due <= t).sort((a, b) => shaky(b) - shaky(a) || a.due - b.due);
   // 2. zwakke onderwerpen krijgen extra, vervroegde herhaling
@@ -156,7 +156,7 @@ function startSession(deckId, extra, topicId) {
     const due = p.due.slice(0, size), focus = p.focus.slice(0, size - due.length);
     list = [...due, ...focus, ...p.fresh.slice(0, size - due.length - focus.length)];
   }
-  if (!list.length) return;
+  if (!list.length) { if (S.settings.onlyOpen) alert("Hier staan geen open vragen (meer) klaar. Kies een ander onderwerp of zet de modus op Alle vragen."); return; }
   const first = extra ? [] : list.filter(shaky); // wat je eerder fout had staat ook echt vooraan in de les
   sess = { queue: [...arrange(first), ...arrange(list.filter(c => !first.includes(c)))].map(c => c.id), pos: 0, seen: new Set(), total: list.length, done: 0, xp: 0, first: 0, firstOk: 0, lvl0: level(S.xp), deckId, snap: {}, wrong: [] };
   nextCard();
@@ -314,7 +314,8 @@ const views = {
     const next = Math.min(...S.cards.filter(x => x.reps).map(x => x.due)), todo = c.due + c.fresh + c.focus;
     const weakNames = [...c.weak].map(id => topicOf(id)?.name).filter(Boolean).slice(0, 2);
     const adapt = [c.shaky ? `${c.shaky} kaart${c.shaky === 1 ? '' : 'en'} die je eerder fout had ${c.shaky === 1 ? 'komt' : 'komen'} eerst` : '', c.focus ? `extra herhaling van ${weakNames.join(' en ')}` : '', c.struggled ? 'minder nieuwe stof omdat de vorige les zwaar was' : ''].filter(Boolean);
-    const daily = `<div class="panel today">${todo
+    const seg = `<div class="seg"><button data-act="mode" data-m="" class="${S.settings.onlyOpen ? "" : "on"}">Alle vragen</button><button data-act="mode" data-m="1" class="${S.settings.onlyOpen ? "on" : ""}">Alleen open vragen</button></div>`;
+    const daily = `<div class="panel today">${seg}${todo
       ? `<b>${c.due + c.focus} herhaling${c.due + c.focus === 1 ? '' : 'en'} · ${c.fresh} nieuw</b><div class="mute small">Ongeveer ${Math.max(2, Math.round(Math.min(todo, S.settings.sessionSize) * 0.5))} minuten, alle onderwerpen door elkaar.</div>${c.cram ? `<div class="adapt"><span class="tag new">Tentamenmodus</span> Je toets is binnen twee dagen: alle stof van dat vak is nu beschikbaar, zonder daglimiet. Doe zoveel sessies als je wilt of kies een onderwerp op het pad.</div>` : ""}${adapt.length ? `<div class="adapt"><span class="tag new">Aangepast op je fouten</span> ${esc(adapt.join(', '))}.</div>` : ''}<button class="primary big" data-act="start">Start sessie</button>`
       : `<b>Klaar voor vandaag</b><div class="mute small">${isFinite(next) ? `Volgende herhaling ${next - t <= 1 ? 'morgen' : `over ${next - t} dagen`}.` : ''} Wachten hoort erbij: herhalen werkt het best als je het bijna vergeten bent.</div>${c.seen ? '<button class="big" data-act="extra">Extra oefenen</button>' : ''}`}</div>`;
     const paths = S.decks.map(dk => {
@@ -479,6 +480,7 @@ const acts = {
   stop: () => finishSession(),
   next: () => grade(suggested(cardOf(sess.queue[sess.pos]))),
   rate: d => rateLesson(d.r),
+  mode: d => { S.settings.onlyOpen = !!d.m; save(); render(); },
   reveal,
   pick: d => { sess.cur.picked = Number(d.i); render(); },
   sheet: d => { $('#sheet').innerHTML = sheetHtml(d.id); },
