@@ -978,3 +978,5 @@ html.theming, html.theming body, html.theming header, html.theming nav, html.the
 .ltop .bar .fill::before, button.big::after { will-change: auto; opacity: 0; }
 @keyframes m-sweep { 0%, 35% { transform: translateX(0); opacity: 0; } 48% { opacity: 1; } 78% { opacity: 1; } 100% { transform: translateX(330%); opacity: 0; } }
 @keyframes m-shine { 0%, 50% { transform: translateX(0); opacity: 0; } 60% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(400%); opacity: 0; } }
+/* het getal midden in het dikste deel van de vlam */
+.flame b { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); margin: 0; font-size: 42px; line-height: 1; text-shadow: 0 2px 0 var(--red-d); }
