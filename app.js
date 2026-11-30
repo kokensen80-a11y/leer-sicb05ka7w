@@ -228,14 +228,22 @@ function grade(g) {
 
 /* ---------- Pip, het karakter ---------- */
 // Eigen figuurtje, getekend in SVG en bewogen met CSS. Houdingen: idle, think, happy, sad, wave, party.
+// Platte figuurtjes zonder armen of mond: alle expressie zit in de ogen (pupillen en oogleden) en in hoe het lijf beweegt.
+// blob = blauw (slim, arrogant), tri = groen (onnozel), rect = geel (zenuwachtig), sq = rood (humeurig).
+const KINDS = {
+  blob: { d: 'M50 20 C78 20 88 32 88 58 C88 86 76 98 50 98 C24 98 12 86 12 58 C12 32 22 20 50 20z', cy: 54, r: 16.5, xs: [34, 66], dx: 2, pk: 0.52, sh: 27 },
+  tri: { d: 'M43 23 Q50 11 57 23 L91 85 Q97 98 83 98 L17 98 Q3 98 9 85 Z', cy: 71, r: 12.5, xs: [37, 63], dx: -1.5, pk: 0.52, sh: 34, round: true },
+  rect: { d: 'M39 6 H61 Q72 6 72 17 V89 Q72 100 61 100 H39 Q28 100 28 89 V17 Q28 6 39 6Z', cy: 34, r: 10, xs: [40, 60], dx: 0, pk: 0.4, sh: 20 },
+  sq: { d: 'M27 26 H73 Q87 26 87 40 V85 Q87 99 73 99 H27 Q13 99 13 85 V40 Q13 26 27 26Z', cy: 58, r: 14.5, xs: [35.5, 64.5], dx: 0, pk: 0.5, sh: 32 },
+};
+const CAST = ['blob', 'tri', 'rect', 'sq'];
 function pip(mood = 'idle', kind = 'blob') {
-  // Platte figuurtjes zonder armen of mond: alle expressie zit in de ogen (pupillen en oogleden) en in hoe het lijf beweegt.
-  // 'blob' is Pip (blauw), 'tri' is zijn maatje (groene driehoek).
-  const tri = kind === 'tri', cy = tri ? 71 : 54, r = tri ? 12.5 : 16.5, xs = tri ? [37, 63] : [34, 66];
-  const eye = (x, s) => `<g class="eye ${s}"><circle class="white" cx="${x}" cy="${cy}" r="${r}"/><g class="pupil"><circle cx="${x + (tri ? -1.5 : 2)}" cy="${cy + 1}" r="${r * 0.52}"/></g></g>${tri ? `<circle class="lidt ${s}" cx="${x}" cy="${cy - 2 * r - 5}" r="${r + 5}"/>` : `<rect class="lidt ${s}" x="${x - r - 9}" y="${cy - r - 44}" width="${2 * r + 18}" height="44"/>`}<circle class="lidb ${s}" cx="${x}" cy="${cy + 2 * r + 5}" r="${r + 4.5}"/>`;
-  return `<svg class="pip ${mood}${tri ? ' tri' : ''}" viewBox="0 0 100 112" aria-hidden="true">
-    <ellipse class="shadow" cx="50" cy="106" rx="${tri ? 34 : 27}" ry="4.5"/>
-    <g class="body"><path class="shape" d="${tri ? 'M43 23 Q50 11 57 23 L91 85 Q97 98 83 98 L17 98 Q3 98 9 85 Z' : 'M50 20 C78 20 88 32 88 58 C88 86 76 98 50 98 C24 98 12 86 12 58 C12 32 22 20 50 20z'}"/><g clip-path="url(#pg-clip${tri ? '-tri' : ''})"><g class="eyes">${eye(xs[0], 'l')}${eye(xs[1], 'r')}</g><rect class="lo" x="0" y="0" width="100" height="112" style="fill:url(#pg-lo)"/></g><path class="tear" d="M${xs[0] - 2} ${cy + r - 2} q5 8 0 12 q-5 -4 0 -12z"/></g>
+  const K = KINDS[kind] || KINDS.blob, { cy, r, xs } = K;
+  const eye = (x, s) => `<g class="eye ${s}"><circle class="white" cx="${x}" cy="${cy}" r="${r}"/><g class="pupil"><circle cx="${x + K.dx}" cy="${cy + 1}" r="${r * K.pk}"/></g></g>${K.round ? `<circle class="lidt ${s}" cx="${x}" cy="${cy - 2 * r - 5}" r="${r + 5}"/>` : `<rect class="lidt ${s}" x="${x - r - 9}" y="${cy - r - 44}" width="${2 * r + 18}" height="44"/>`}<circle class="lidb ${s}" cx="${x}" cy="${cy + 2 * r + 5}" r="${r + 4.5}"/>`;
+  return `<svg class="pip ${mood} ${kind}" viewBox="0 0 100 112" aria-hidden="true">
+    <clipPath id="pc-${kind}"><path d="${K.d}"/></clipPath>
+    <ellipse class="shadow" cx="50" cy="106" rx="${K.sh}" ry="4.5"/>
+    <g class="body"><path class="shape" d="${K.d}"/><g clip-path="url(#pc-${kind})"><g class="eyes">${eye(xs[0], 'l')}${eye(xs[1], 'r')}</g><rect class="lo" x="0" y="0" width="100" height="112" style="fill:url(#pg-lo)"/></g><path class="tear" d="M${xs[0] - 2} ${cy + r - 2} q5 8 0 12 q-5 -4 0 -12z"/></g>
     <g class="spark"><path d="M8 24 q1 6 7 7 q-6 1 -7 7 q-1 -6 -7 -7 q6 -1 7 -7z"/><path d="M92 12 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z"/><path d="M96 50 q.7 3.5 4 4 q-3.3 .5 -4 4 q-.7 -3.5 -4 -4 q3.3 -.5 4 -4z"/></g></svg>`;
 }
 
@@ -432,12 +440,12 @@ const views = {
     const c = counts(), t = today();
     if (!S.decks.length) return `<div class="hero"><div class="stage">${pip('wave')}</div><h1>Nog geen stof</h1><p class="mute">Geef je stof aan Claude Code. Die maakt er vragen van en zet ze in de app; daarna verschijnt hier je leerpad.</p></div>`;
     const todo = c.due + c.fresh + c.focus, XS = [0, -44, -70, -44, 0, 44, 70, 44];
-    let bubbled = false;
+    let bubbled = false, cast = 0;
     return S.decks.map((dk, di) => {
       const cs = S.cards.filter(x => x.deck === dk.id);
       let curFound = false, n = 0;
       const node = (cls, attrs, icon, extra = '') => { const i = n++;
-        return `<div class="prow" style="--x:${XS[i % 8]}px;--i:${Math.min(i, 9)}"><a class="node ${cls}" ${attrs}>${extra}${ICON[icon]}</a>${i % 8 === 2 ? `<div class="buddy r">${pip(di ? 'idle' : 'wave')}</div>` : i % 8 === 6 ? `<div class="buddy l">${pip('wave', 'tri')}</div>` : ''}</div>`; };
+        return `<div class="prow" style="--x:${XS[i % 8]}px;--i:${Math.min(i, 9)}"><a class="node ${cls}" ${attrs}>${extra}${ICON[icon]}</a>${i % 4 === 2 ? `<div class="buddy ${i % 8 === 2 ? 'r' : 'l'}">${pip('wave', CAST[(cast++) % 4])}</div>` : ''}</div>`; };
       const first = di ? '' : node(todo ? 'day' : 'todo', 'data-act="today" aria-label="Vandaag"', todo ? 'skip' : 'check', todo ? (bubbled = true, '<i class="go">Vandaag</i>') : '');
       const nodes = dk.topics.map(tp => {
         const tc = cs.filter(x => x.topic === tp.id); if (!tc.length) return '';
@@ -481,7 +489,7 @@ const views = {
     const how = { mc: 'Kies het juiste antwoord', cloze: 'Vul het ontbrekende woord in', open: 'Leg uit in je eigen woorden' }[c.type];
     const good = !ask && c.type !== 'open' ? cur.ok : null;
     const head = `${label ? `<div class="kicker ${label[0]}"><i>${label[1]}</i>${label[2]}</div>` : ''}<h2 class="how">${how}</h2>
-      <div class="asker"><div class="pipbox">${pip(ask ? 'think' : good === true ? 'happy' : good === false ? 'sad' : 'idle')}</div><div class="bubble"><div class="q">${esc(c.q).replace(/_{3,}/, '<u>&nbsp;</u>')}</div></div></div>`;
+      <div class="asker"><div class="pipbox">${pip(ask ? 'think' : good === true ? 'happy' : good === false ? 'sad' : 'idle', CAST[sess.pos % 4])}</div><div class="bubble"><div class="q">${esc(c.q).replace(/_{3,}/, '<u>&nbsp;</u>')}</div></div></div>`;
     let body = '', bar = '';
     if (ask) {
       if (c.type === 'open') { body = `<textarea id="ans" placeholder="Typ je antwoord uit je hoofd…"></textarea>`; bar = `<button class="primary big" data-act="reveal">Toon antwoord</button>`; }
@@ -506,7 +514,7 @@ const views = {
       const title = !sess.first ? 'Sessie gestopt' : pct === 100 ? 'Foutloos!' : pct >= 80 ? 'Sterk gedaan!' : pct >= 60 ? 'Goed bezig!' : 'Doorzetten loont';
       const secs = sess.secs || 0, shownXp = sess.counted ? sess.xp : 0; sess.counted = true;
       return `<div class="hero won"><div class="confetti">${sess.first ? Array.from({ length: 34 }, (_, i) => { const a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 130; return `<i style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r * 0.8 + 40)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.15 + 0.25).toFixed(2)}s;--c:var(--${['green', 'blue', 'green', 's2', 's1'][i % 5]})"></i>`; }).join('') : ''}</div>
-        <div class="stage">${sess.first ? `<div class="mate">${pip('party', 'tri')}</div>` : ''}${pip(sess.first ? 'party' : 'idle')}<div class="disc big done"></div></div>
+        <div class="stage">${sess.first ? `<div class="mate">${pip('party', 'tri')}</div><div class="mate l">${pip('party', 'rect')}</div><div class="mate l2">${pip('party', 'sq')}</div>` : ''}${pip(sess.first ? 'party' : 'idle')}<div class="disc big done"></div></div>
         <h1 class="${pct >= 80 ? 'tgreen' : 'tblue'}">${title}</h1>
         <p class="mute">${!sess.first ? 'Je hebt nog geen kaarten afgerond.' : pct === 100 ? 'Alles in één keer goed. Deze kaarten schuiven verder weg.' : pct < 60 ? 'Fouten maken hoort erbij: moeite doen om iets op te halen maakt de herinnering sterker.' : 'Wat je fout had komt snel terug, de rest schuift verder weg.'}</p>
         <div class="trio"><div class="tcard b"><small>Totaal xp</small><b><i>⚡</i><span data-count="${sess.xp}">${shownXp}</span></b></div>
@@ -658,7 +666,7 @@ const acts = {
 };
 document.addEventListener('click', e => {
   const bud = e.target.closest('.buddy'); // tik op een poppetje: het springt op
-  if (bud) { const sv = bud.querySelector('svg'), tri = sv.classList.contains('tri') ? ' tri' : ''; sv.setAttribute('class', 'pip happy' + tri); sfx('pick'); clearTimeout(bud.t); bud.t = setTimeout(() => sv.setAttribute('class', 'pip idle' + tri), 2600); return; }
+  if (bud) { const sv = bud.querySelector('svg'), tri = ' ' + CAST.find(k => sv.classList.contains(k)); sv.setAttribute('class', 'pip happy' + tri); sfx('pick'); clearTimeout(bud.t); bud.t = setTimeout(() => sv.setAttribute('class', 'pip idle' + tri), 2600); return; }
   const act = e.target.closest('[data-act]');
   if (act) return acts[act.dataset.act](act.dataset);
   if (e.target.closest('#drop')) return $('#file').click();

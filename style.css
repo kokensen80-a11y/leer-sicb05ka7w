@@ -643,23 +643,23 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 
 /* ================= karakters: blauw is slim en arrogant, groen is onnozel ================= */
 /* blauw: rechte oogleden half dicht, blik opzij, af en toe met de ogen rollen; beweegt beheerst */
-.pip:not(.tri) .lidt { transform: translateY(9px); }
-.pip:not(.tri) .pupil { animation: k-smug 7s infinite cubic-bezier(.8, 0, .2, 1); }
+.pip.blob .lidt { transform: translateY(9px); }
+.pip.blob .pupil { animation: k-smug 7s infinite cubic-bezier(.8, 0, .2, 1); }
 @keyframes k-smug { 0%, 30%, 70%, 100% { transform: translate(-5px, 1px); } 34%, 50% { transform: translate(5px, 1px); } 55% { transform: translate(4px, -4px); } 60% { transform: translate(0, -6px); } 65% { transform: translate(-4px, -4px); } }
-.pip:not(.tri) .eye { animation: k-blink-slow 7s infinite; }
+.pip.blob .eye { animation: k-blink-slow 7s infinite; }
 @keyframes k-blink-slow { 0%, 76%, 84%, 100% { transform: scaleY(1); } 80% { transform: scaleY(.06); } }
-.pip.idle:not(.tri) .body { animation: k-aloof 7s infinite; }
+.pip.idle.blob .body { animation: k-aloof 7s infinite; }
 @keyframes k-aloof { 0%, 30%, 100% { transform: none; } 12% { transform: scale(1.025, .975); } 38%, 50% { transform: rotate(4deg) translateX(2px); } 56%, 66% { transform: rotate(-3deg) scale(.98, 1.04) translateY(-1px); } 74% { transform: none; } }
-.pip.idle:not(.tri) .shadow { animation: none; }
-.pip.think:not(.tri) .lidt.l { animation: k-brow 4.400s infinite cubic-bezier(.7, 0, .2, 1); } .pip.think:not(.tri) .lidt.r { animation: k-brow 4.400s -2.200s infinite cubic-bezier(.7, 0, .2, 1); }
+.pip.idle.blob .shadow { animation: none; }
+.pip.think.blob .lidt.l { animation: k-brow 4.400s infinite cubic-bezier(.7, 0, .2, 1); } .pip.think.blob .lidt.r { animation: k-brow 4.400s -2.200s infinite cubic-bezier(.7, 0, .2, 1); }
 @keyframes k-brow { 0%, 50%, 100% { transform: translateY(9px); } 14%, 44% { transform: translateY(-1px); } }
-.pip.happy:not(.tri) .lidt, .pip.party:not(.tri) .lidt { transform: translateY(6px); }
-.pip.happy:not(.tri) .body { animation: k-smugjoy 1.200s both, k-idle 6s 3s infinite; }
+.pip.happy.blob .lidt, .pip.party.blob .lidt { transform: translateY(6px); }
+.pip.happy.blob .body { animation: k-smugjoy 1.200s both, k-idle 6s 3s infinite; }
 @keyframes k-smugjoy { 0% { transform: none; } 14% { transform: scale(1.14, .84); } 36% { transform: translateY(-14px) scale(.93, 1.1) rotate(5deg); } 58% { transform: translateY(0) scale(1.12, .88) rotate(5deg); } 72% { transform: rotate(7deg) scale(.98, 1.03); } 100% { transform: rotate(4deg); } }
-.pip.happy:not(.tri) .eyes { animation: none; } .pip.happy:not(.tri) .pupil { animation: k-told-you 1.200s both; }
+.pip.happy.blob .eyes { animation: none; } .pip.happy.blob .pupil { animation: k-told-you 1.200s both; }
 @keyframes k-told-you { 0% { transform: none; } 40%, 100% { transform: translate(5px, -3px); } }
-.pip.happy:not(.tri) .lidb { animation: lid-smile-s .45s .5s var(--spring, ease-out) both; } @keyframes lid-smile-s { to { transform: translateY(-13px); } }
-.pip.happy:not(.tri) .shadow { animation: none; }
+.pip.happy.blob .lidb { animation: lid-smile-s .45s .5s var(--spring, ease-out) both; } @keyframes lid-smile-s { to { transform: translateY(-13px); } }
+.pip.happy.blob .shadow { animation: none; }
 /* groen: ronde, slome oogleden, pupillen die elk hun eigen kant op dwalen, wiebelig lijf */
 .pip.tri .lidt { transform: translateY(5px); }
 .pip.tri .eye.l .pupil { animation: k-derp-l 5s infinite ease-in-out; } .pip.tri .eye.r .pupil { animation: k-derp-r 7s infinite ease-in-out; }
@@ -781,3 +781,70 @@ body.testing main { height: 100%; box-sizing: border-box; display: flex; flex-di
 body.testing .lesson { flex: 1; height: auto; min-height: 0; }
 /* poppetjes zo licht mogelijk voor de telefoon: geen filters, alleen verplaatsen en schalen */
 .pip .white { filter: none; }
+
+/* ================= vier karakters, elk met een eigen aard ================= */
+.pip { --pc: var(--blue); } .pip.tri { --pc: var(--green); } .pip.rect { --pc: #ffc21a; --up: -12px; --dn: 7px; } .pip.sq { --pc: #ff4b3e; --up: -16px; --dn: 12px; }
+.pip .shape, .pip .lidt, .pip .lidb { fill: var(--pc); }
+.pip.rect .body, .pip.sq .body { transform-origin: center bottom; }
+.stage .mate.l { right: auto; left: -70px; bottom: 34px; width: 70px; } .stage .mate.l2 { right: -52px; bottom: 118px; width: 58px; } .stage .mate.l2 .pip .shadow { display: none; }
+.pip.party.rect .body { animation-delay: .9s, 2.1s; } .pip.party.sq .body { animation-delay: 1.15s, 2.35s; }
+
+/* --- geel, de zenuwachtige: kleine pupillen die alle kanten op schieten, rillen, opschrikken --- */
+.pip.rect .pupil { animation: y-jit 3.2s infinite cubic-bezier(.9, 0, .1, 1); }
+@keyframes y-jit { 0%, 38%, 70%, 100% { transform: none; } 8% { transform: translate(3px, -2px); } 16% { transform: translate(-3px, 1px); } 24% { transform: translate(2px, 3px); } 32% { transform: translate(-2px, -3px); } 76% { transform: translate(-3px, -2px); } 86% { transform: translate(3px, 0); } }
+.pip.rect .eye { animation: y-blink 3.2s infinite; } @keyframes y-blink { 0%, 40%, 44%, 48%, 52%, 100% { transform: scaleY(1); } 42%, 50% { transform: scaleY(.06); } }
+.pip.rect.idle .body, .pip.rect.think .body { animation: y-nerv 3.2s infinite; }
+@keyframes y-nerv { 0%, 36%, 56%, 66%, 100% { transform: none; } 40%, 48% { transform: translateX(-2px) rotate(-1.500deg); } 44%, 52% { transform: translateX(2px) rotate(1.500deg); } 70% { transform: scale(1.1, .9); } 76% { transform: translateY(-12px) scale(.9, 1.12); } 84% { transform: scale(1.12, .9); } 90% { transform: scale(.97, 1.03); } }
+.pip.rect.think .eyes { animation: y-wide 3.2s infinite; } @keyframes y-wide { 0%, 66%, 100% { transform: none; } 72%, 86% { transform: scale(1.2); } }
+.pip.rect.think .lidt { animation: none; }
+.pip.rect.happy .body { animation: y-rocket 1.400s both, k-bop .5s 1.400s 5, y-nerv 3.2s 3.900s infinite; }
+@keyframes y-rocket { 0% { transform: none; } 12% { transform: scale(1.5, .52); animation-timing-function: cubic-bezier(.1, .9, .3, 1); } 32% { transform: translateY(-58px) scale(.7, 1.4); } 42% { transform: translateY(-64px) scale(.95, 1.02) rotate(-12deg); } 50% { transform: translateY(-62px) scale(.95, 1.02) rotate(12deg); animation-timing-function: cubic-bezier(.6, 0, .9, .3); } 66% { transform: translateY(0) scale(1.55, .5); animation-timing-function: ease-out; } 78% { transform: translateY(-12px) scale(.86, 1.16); } 88% { transform: scale(1.14, .88); } 100% { transform: none; } }
+.pip.rect.happy .shadow { animation: k-shadow-joy 1.400s both; }
+.pip.rect.sad .body { animation: y-panic 1.500s both, y-shiver .22s 1.500s infinite; }
+@keyframes y-panic { 0% { transform: none; } 6% { transform: translateY(-16px) scale(.82, 1.22); } 14% { transform: translateX(-8px) rotate(-8deg); } 22% { transform: translateX(8px) rotate(8deg); } 30% { transform: translateX(-7px) rotate(-6deg); } 38% { transform: translateX(7px) rotate(6deg); } 46% { transform: translateX(-4px) rotate(-3deg); } 56% { transform: none; } 100% { transform: scale(.94, .8); } }
+@keyframes y-shiver { 0%, 100% { transform: scale(.94, .8) translateX(-1.500px); } 50% { transform: scale(.94, .8) translateX(1.500px); } }
+.pip.rect.sad .eyes { animation: y-bug 1.500s both; } @keyframes y-bug { 0% { transform: none; } 6%, 60% { transform: scale(1.4); } 100% { transform: scale(1.15); } }
+.pip.rect.sad .pupil { animation: y-pin 1.500s both; } @keyframes y-pin { 0% { transform: none; } 6%, 100% { transform: scale(.5); } }
+.pip.rect.sad .lidt { animation: none; }
+
+/* --- rood, de humeurige: boze oogleden, zwaar ademen, stampen als het goed gaat, koken als het fout gaat --- */
+.pip.sq .lidt.l { transform: translateY(9px) rotate(15deg); } .pip.sq .lidt.r { transform: translateY(9px) rotate(-15deg); }
+.pip.sq .pupil { animation: r-glare 6s infinite cubic-bezier(.8, 0, .2, 1); } @keyframes r-glare { 0%, 40%, 72%, 100% { transform: translate(0, 2px); } 46%, 66% { transform: translate(5px, 2px); } }
+.pip.sq .eye { animation: k-blink-slow 7s infinite; }
+.pip.sq.idle .body, .pip.sq.think .body { animation: r-grump 6s infinite; }
+@keyframes r-grump { 0%, 20%, 40%, 100% { transform: none; } 10%, 30% { transform: scale(1.06, .94); } 46% { transform: rotate(-6deg); } 52% { transform: rotate(-6deg) translateX(-3px); } 55% { transform: rotate(-6deg) translateX(3px); } 58% { transform: rotate(-6deg) translateX(-2px); } 66% { transform: rotate(-6deg); } 74% { transform: scale(1.1, .9); } 80% { transform: none; } }
+.pip.sq.think .lidt.l { animation: r-brow-l 4.400s infinite cubic-bezier(.7, 0, .2, 1); } .pip.sq.think .lidt.r { animation: r-brow-r 4.400s infinite cubic-bezier(.7, 0, .2, 1); }
+@keyframes r-brow-l { 0%, 100% { transform: translateY(9px) rotate(15deg); } 40%, 70% { transform: translateY(13px) rotate(22deg); } } @keyframes r-brow-r { 0%, 100% { transform: translateY(9px) rotate(-15deg); } 40%, 70% { transform: translateY(13px) rotate(-22deg); } }
+.pip.sq.happy .body { animation: r-stomp 1.500s both, r-grump 6s 1.700s infinite; }
+@keyframes r-stomp { 0% { transform: none; } 10% { transform: scale(1.2, .78); } 24% { transform: translateY(-22px) scale(.92, 1.1) rotate(-8deg); } 38% { transform: translateY(0) scale(1.34, .64); } 48% { transform: scale(.96, 1.04); } 58% { transform: translateY(-22px) scale(.92, 1.1) rotate(8deg); } 72% { transform: translateY(0) scale(1.36, .62); } 84% { transform: scale(.95, 1.06); } 100% { transform: none; } }
+.pip.sq.happy .lidt.l { animation: r-soft-l .4s .5s var(--out) both; } .pip.sq.happy .lidt.r { animation: r-soft-r .4s .5s var(--out) both; }
+@keyframes r-soft-l { to { transform: translateY(3px) rotate(5deg); } } @keyframes r-soft-r { to { transform: translateY(3px) rotate(-5deg); } }
+.pip.sq.happy .shadow { animation: none; }
+.pip.sq.sad .body { animation: r-rage 1.600s both, r-fume 2.4s 1.600s infinite; }
+@keyframes r-rage { 0% { transform: none; } 8% { transform: scale(1.12); } 14% { transform: scale(1.14) translateX(-7px); } 20% { transform: scale(1.16) translateX(7px); } 26% { transform: scale(1.18) translateX(-7px); } 32% { transform: scale(1.2) translateX(7px); } 38% { transform: scale(1.22) translateX(-6px); } 44% { transform: scale(1.24) translateX(6px); } 52% { transform: scale(1.3, 1.12); } 66% { transform: scale(.9, 1.06); } 80% { transform: scale(1.08, .94); } 100% { transform: none; } }
+@keyframes r-fume { 0%, 60%, 100% { transform: none; } 20%, 40% { transform: scale(1.07, .95); } 70% { transform: translateX(-2px) rotate(-2deg); } 76% { transform: translateX(2px) rotate(2deg); } 82% { transform: translateX(-2px); } }
+.pip.sq.sad .lidt.l { animation: r-mad-l .3s .1s both; } .pip.sq.sad .lidt.r { animation: r-mad-r .3s .1s both; }
+@keyframes r-mad-l { to { transform: translateY(15px) rotate(26deg); } } @keyframes r-mad-r { to { transform: translateY(15px) rotate(-26deg); } }
+.pip.sq.sad .pupil { animation: none; transform: translate(0, 3px) scale(.8); } .pip.sq.sad .eyes { animation: none; }
+.pip.sq.sad .tear { display: none; }
+
+/* --- blauw bij een fout: geen traan, maar "pff": terugdeinzen, wegdraaien en met de ogen rollen --- */
+.pip.blob.sad .tear { display: none; }
+.pip.blob.sad .body { animation: b-pff 1.600s both, b-sulk 4s 1.600s infinite; }
+@keyframes b-pff { 0% { transform: none; } 8% { transform: translateY(-5px) scale(.94, 1.08); } 20% { transform: scale(1.06, .94); } 34% { transform: none; } 60%, 100% { transform: rotate(-9deg) translateX(-4px) scale(1.03, .97); } }
+@keyframes b-sulk { 0%, 100% { transform: rotate(-9deg) translateX(-4px) scale(1.03, .97); } 50% { transform: rotate(-11deg) translateX(-5px) scale(1.06, .94); } }
+.pip.blob.sad .eyes { animation: none; }
+.pip.blob.sad .pupil { animation: b-roll 1.600s both; } @keyframes b-roll { 0%, 20% { transform: none; } 34% { transform: translate(5px, 0); } 48% { transform: translate(3px, -6px); } 62% { transform: translate(-3px, -6px); } 76%, 100% { transform: translate(-6px, -2px); } }
+.pip.blob.sad .lidt.l, .pip.blob.sad .lidt.r { animation: b-bored .4s .3s var(--out) both; } @keyframes b-bored { to { transform: translateY(15px); } }
+.pip.blob.sad .shadow { animation: none; }
+
+/* --- groen, heftiger: tolt rond bij goed, smelt helemaal weg bij fout --- */
+.pip.tri.happy .body { animation: g-whee 1.500s both, k-bop .62s 1.500s 4, k-doof 5s 4s infinite; transform-origin: center; }
+@keyframes g-whee { 0% { transform: none; } 10% { transform: scale(1.3, .66); animation-timing-function: cubic-bezier(.1, .9, .3, 1); } 45% { transform: translateY(-44px) rotate(380deg) scale(.86, 1.16); animation-timing-function: cubic-bezier(.6, 0, .9, .3); } 66% { transform: translateY(0) rotate(720deg) scale(1.36, .62); } 78% { transform: translateY(-8px) rotate(720deg) scale(.9, 1.12); } 100% { transform: rotate(720deg); } }
+.pip.tri.sad .body { animation: g-melt 1.600s both, g-wob 2.6s 1.600s infinite; }
+@keyframes g-melt { 0% { transform: none; } 8% { transform: translateY(-8px) scale(.86, 1.18); } 18% { transform: rotate(-9deg); } 28% { transform: rotate(9deg); } 38% { transform: rotate(-5deg); } 50% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 100% { transform: scale(1.34, .58); } }
+@keyframes g-wob { 0%, 100% { transform: scale(1.34, .58); } 50% { transform: scale(1.28, .64) rotate(-2deg); } }
+.pip.wave.blob .body { animation: k-hello 2.2s both, k-aloof 7s 2.2s infinite; }
+.pip.wave.tri .body { animation: k-hello 2.2s .25s both, k-doof 5s 2.45s infinite; }
+.pip.wave.rect .body { animation: k-hello 2.2s .5s both, y-nerv 3.2s 2.7s infinite; }
+.pip.wave.sq .body { animation: k-hello 2.2s .75s both, r-grump 6s 2.95s infinite; }
