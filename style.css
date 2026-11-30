@@ -531,3 +531,15 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 .enter .node.cur .ring { animation: ring-in .9s .5s var(--out) both; }
 @keyframes ring-in { from { opacity: 0; transform: scale(.7) rotate(-90deg); } }
 @media (prefers-reduced-motion: reduce) { .pip *, .node .ring { animation: none !important; } }
+
+/* ================= Pip als kleifiguurtje: mat, bol, grote ogen tegen elkaar ================= */
+.pip .arm { stroke: none; }
+.pip .arm.l { transform-origin: 21px 61px; } .pip .arm.r { transform-origin: 79px 61px; }
+.pip .under { fill: #0f2c8f; opacity: .22; }
+.pip .vein { stroke: #0b7a45; opacity: .45; }
+.pip .brow { display: none; stroke: #16379f; stroke-width: 3; }
+.pip.sad .brow, .pip.think .brow.r { display: block; }
+.pip .joy { stroke: #12245f; stroke-width: 4.5; }
+.pip .mouth { stroke: #12245f; stroke-width: 3.2; }
+.pip .cheek { fill: #ff9db0; }
+.pip .shadow { fill: rgba(16, 22, 19, .16); }
