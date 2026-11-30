@@ -471,3 +471,63 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 .lbar.good, .lbar.bad { padding-top: 18px; }
 .cheer { box-shadow: none; }
 .ltop .pill svg { width: 20px; height: 20px; fill: var(--blue); }
+
+/* ================= Pip met detail, en beweging volgens de animatieprincipes ================= */
+/* veer-curves: één voor binnenkomen (doorschieten en terugveren), één voor rustig uitlopen */
+:root { --spring: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1); --out: cubic-bezier(.16, 1, .3, 1); }
+.pip .foot { fill: #1b45bf; } .pip .arm { stroke: #2456d8; }
+.pip .shine { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; opacity: .45; }
+.pip .vein { fill: none; stroke: #c9f7de; stroke-width: 1.3; stroke-linecap: round; opacity: .8; }
+.pip .brow { fill: none; stroke: #173aa6; stroke-width: 2.6; stroke-linecap: round; transform-box: fill-box; transform-origin: center; transition: transform .25s var(--out); }
+.pip .pupil { fill: #05070f; } .pip .gl { fill: #fff; }
+.pip .joy { display: none; fill: none; stroke: #0f1a45; stroke-width: 4; stroke-linecap: round; }
+.pip .mouth.open { stroke: none; } .pip .mouth.open path { fill: #101c4a; } .pip .tongue { fill: #ff7d96; }
+.pip .cheek { fill: #ff8fa8; }
+.pip .drop { display: none; fill: #9cd0ff; }
+.pip .spark { display: none; } .pip .spark path { fill: var(--green); transform-box: fill-box; transform-origin: center; } .pip .spark path:nth-child(2) { fill: #ffc83d; } .pip .spark path:nth-child(3) { fill: var(--blue); }
+/* bijkomende beweging: het blad wiegt en loopt altijd iets achter op het lijf */
+.pip .tuft { transform-box: fill-box; transform-origin: 30% 100%; animation: pip-sway 3.2s ease-in-out infinite; }
+@keyframes pip-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
+.pip .shadow { transform-box: fill-box; transform-origin: center; }
+/* goed: eerst inzakken (aanloop), dan omhoog met rek, landen met indeuken; blad en schaduw volgen */
+.pip.happy .body { animation: pip-jump2 .85s both, pip-breathe 3.2s ease-in-out .9s infinite; }
+@keyframes pip-jump2 { 0% { transform: none; animation-timing-function: ease-out; } 14% { transform: scale(1.12, .84); animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 42% { transform: translateY(-24px) scale(.92, 1.1); animation-timing-function: cubic-bezier(.6, 0, .9, .4); } 64% { transform: translateY(0) scale(1.13, .85); animation-timing-function: ease-out; } 80% { transform: translateY(-5px) scale(.98, 1.03); } 100% { transform: none; } }
+.pip.happy .tuft, .pip.party .tuft { animation: pip-whip 1s both, pip-sway 3.2s ease-in-out 1s infinite; }
+@keyframes pip-whip { 0% { transform: rotate(0); } 14% { transform: rotate(-10deg); } 40% { transform: rotate(34deg); } 64% { transform: rotate(-30deg); } 80% { transform: rotate(14deg); } 100% { transform: rotate(-5deg); } }
+.pip.happy .shadow { animation: pip-shadow .85s both; }
+@keyframes pip-shadow { 14% { transform: scale(1.1); } 42% { transform: scale(.55); opacity: .5; } 64% { transform: scale(1.15); } 100% { transform: none; } }
+.pip.happy .eye, .pip.party .eye { display: none; } .pip.happy .joy, .pip.party .joy { display: block; }
+.pip.happy .brow, .pip.party .brow { transform: translateY(-3px); }
+.pip.happy .spark, .pip.party .spark { display: block; }
+.pip.happy .spark path, .pip.party .spark path { animation: pip-spark .8s .3s both; } .pip .spark path:nth-child(2) { animation-delay: .42s !important; } .pip .spark path:nth-child(3) { animation-delay: .54s !important; }
+@keyframes pip-spark { 0% { transform: scale(0) rotate(-40deg); opacity: 0; } 40% { transform: scale(1.25) rotate(10deg); opacity: 1; } 100% { transform: scale(0) rotate(50deg); opacity: 0; } }
+/* fout: schrikken, inzakken, blad hangt, wenkbrauwen schuin, zweetdruppel */
+.pip.sad .body { animation: pip-droop2 .8s both; }
+@keyframes pip-droop2 { 0% { transform: none; } 12% { transform: translateY(-4px) scale(.96, 1.05); } 30% { transform: translateX(-4px) rotate(-3deg); } 48% { transform: translateX(4px) rotate(3deg); } 66% { transform: translateX(-2px) rotate(-1deg); } 100% { transform: scale(1.04, .94); } }
+.pip.sad .tuft { animation: pip-wilt .9s .1s var(--out) both; }
+@keyframes pip-wilt { to { transform: rotate(48deg) scale(.92); } }
+.pip.sad .brow.l { transform: rotate(-18deg) translateY(-1px); } .pip.sad .brow.r { transform: rotate(18deg) translateY(-1px); }
+.pip.sad .drop { display: block; animation: pip-drop 1.1s .25s both; }
+@keyframes pip-drop { 0% { opacity: 0; transform: translateY(-4px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(16px); } }
+/* nadenken: hoofd schuin, één wenkbrauw omhoog */
+.pip.think .body { animation: pip-ponder 4.5s ease-in-out infinite; }
+@keyframes pip-ponder { 0%, 100% { transform: none; } 35%, 65% { transform: rotate(-4deg) scale(1.01, .985); } }
+.pip.think .brow.r { transform: translateY(-3px) rotate(-10deg); }
+/* zwaaien: lijf leunt mee met de arm */
+.pip.wave .body { animation: pip-lean 1.5s ease-in-out .5s 2 both, pip-breathe 3.2s ease-in-out 3.5s infinite; }
+@keyframes pip-lean { 0%, 100% { transform: none; } 20%, 60% { transform: rotate(-3deg); } 40%, 80% { transform: rotate(-1deg); } }
+/* les klaar: aanloop, salto, landing met indeuken */
+.pip.party .body { animation: pip-flip2 1.15s .4s both, pip-bounce 1.1s ease-in-out 1.7s infinite; }
+@keyframes pip-flip2 { 0% { transform: none; } 16% { transform: scale(1.15, .8); animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 50% { transform: translateY(-44px) rotate(190deg) scale(.94, 1.06); animation-timing-function: cubic-bezier(.6, 0, .9, .4); } 78% { transform: translateY(0) rotate(360deg) scale(1.14, .84); } 90% { transform: translateY(-4px) rotate(360deg) scale(.98, 1.03); } 100% { transform: rotate(360deg); } }
+/* interface: veer bij binnenkomen, rustig uitlopen bij schuiven */
+@supports (animation-timing-function: linear(0, 1)) {
+  .enter .prow, .enter .asker .bubble, .reveal .fbicon, .cheer, .enter .trio .tcard, .enter .week > div { animation-timing-function: var(--spring); animation-duration: .7s; }
+  .opts button.sel { animation: pop .35s var(--spring); }
+}
+.reveal .lbar, .sheet { animation-timing-function: var(--out); }
+.bar .fill { transition: width .7s var(--out); }
+.node, button { transition: transform .12s var(--out), box-shadow .12s var(--out); }
+.node .ring { transition: opacity .3s; }
+.enter .node.cur .ring { animation: ring-in .9s .5s var(--out) both; }
+@keyframes ring-in { from { opacity: 0; transform: scale(.7) rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .pip *, .node .ring { animation: none !important; } }

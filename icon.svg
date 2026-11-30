@@ -1,1 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><clipPath id="r"><rect width="512" height="512" rx="116"/></clipPath><g clip-path="url(#r)"><rect width="512" height="512" fill="#17b26a"/><path d="M244 150 q-24 -92 58 -112 q-4 62 -19 112z" fill="#c9f7de"/><rect x="66" y="128" width="380" height="500" rx="188" fill="#2f6bff"/><ellipse cx="256" cy="486" rx="130" ry="74" fill="#dfe8ff"/><circle cx="118" cy="376" r="28" fill="#ff9db0" opacity=".85"/><circle cx="394" cy="376" r="28" fill="#ff9db0" opacity=".85"/><ellipse cx="186" cy="286" rx="62" ry="68" fill="#fff"/><ellipse cx="326" cy="286" rx="62" ry="68" fill="#fff"/><circle cx="196" cy="293" r="31" fill="#101613"/><circle cx="336" cy="293" r="31" fill="#101613"/><circle cx="207" cy="281" r="10" fill="#fff"/><circle cx="347" cy="281" r="10" fill="#fff"/><path d="M214 388 q42 38 84 0" fill="none" stroke="#101613" stroke-width="17" stroke-linecap="round"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><clipPath id="rr"><rect width="512" height="512" rx="116"/></clipPath><g clip-path="url(#rr)">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3fe096"/><stop offset=".55" stop-color="#17b26a"/><stop offset="1" stop-color="#0a8a4f"/></linearGradient>
+  <radialGradient id="glow" cx=".5" cy=".46" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".6" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b98ff"/><stop offset=".35" stop-color="#3b74ff"/><stop offset="1" stop-color="#1c46c4"/></linearGradient>
+  <radialGradient id="rim" cx=".24" cy=".2" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="shade" cx=".35" cy=".3" r=".8"><stop offset=".62" stop-color="#0b2a8a" stop-opacity="0"/><stop offset="1" stop-color="#0b2a8a" stop-opacity=".55"/></radialGradient>
+  <radialGradient id="belly" cx=".5" cy=".25" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c5d5ff"/></radialGradient>
+  <linearGradient id="eye" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d6f2"/><stop offset=".3" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+  <radialGradient id="iris" cx=".5" cy=".62" r=".6"><stop offset="0" stop-color="#3a5fd0"/><stop offset=".55" stop-color="#172a66"/><stop offset="1" stop-color="#0a1230"/></radialGradient>
+  <radialGradient id="cheek"><stop offset="0" stop-color="#ff8fa8" stop-opacity=".95"/><stop offset="1" stop-color="#ff8fa8" stop-opacity="0"/></radialGradient>
+  <linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8ff0bf"/><stop offset="1" stop-color="#f4fff9"/></linearGradient>
+  <linearGradient id="arm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f83ff"/><stop offset="1" stop-color="#1c46c4"/></linearGradient>
+  <clipPath id="mouth"><path d="M204 384 q52 66 104 0 q-52 14 -104 0z"/></clipPath>
+  <clipPath id="bodyclip"><rect x="62" y="132" width="388" height="520" rx="192"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<!-- lichtbanen en gloed -->
+<path d="M-40 250 L250 -40 L330 -40 L-40 330z" fill="#fff" opacity=".07"/>
+<path d="M-40 400 L400 -40 L440 -40 L-40 440z" fill="#fff" opacity=".05"/>
+<circle cx="256" cy="250" r="300" fill="url(#glow)"/>
+<!-- vonkjes -->
+<g fill="#fff"><path d="M84 96 q4 22 26 26 q-22 4 -26 26 q-4 -22 -26 -26 q22 -4 26 -26z" opacity=".9"/><path d="M428 70 q3 14 17 17 q-14 3 -17 17 q-3 -14 -17 -17 q14 -3 17 -17z" opacity=".75"/><circle cx="450" cy="150" r="6" opacity=".6"/><circle cx="52" cy="190" r="5" opacity=".5"/></g>
+<!-- blad -->
+<path d="M246 146 C214 78 246 34 308 26 C312 76 296 122 280 148z" fill="#0b7a45" opacity=".35" transform="translate(8 8)"/>
+<path d="M246 146 C214 78 246 34 308 26 C312 76 296 122 280 148z" fill="url(#leaf)"/>
+<path d="M262 140 C258 100 274 64 300 38" fill="none" stroke="#27b877" stroke-width="6" stroke-linecap="round"/>
+<path d="M266 108 l-16 -10 M274 84 l-14 -12 M270 100 l20 -6 M280 74 l16 -6" stroke="#27b877" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+<!-- lijf -->
+<rect x="62" y="140" width="388" height="520" rx="192" fill="#0f2f9a" opacity=".35"/>
+<rect x="62" y="132" width="388" height="520" rx="192" fill="url(#body)"/>
+<g clip-path="url(#bodyclip)">
+  <rect x="62" y="132" width="388" height="520" fill="url(#shade)"/>
+  <ellipse cx="160" cy="210" rx="130" ry="110" fill="url(#rim)"/>
+  <ellipse cx="256" cy="500" rx="140" ry="84" fill="url(#belly)"/>
+  <ellipse cx="256" cy="436" rx="100" ry="14" fill="#fff" opacity=".5"/>
+</g>
+<path d="M118 232 q22 -52 74 -66" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".45"/>
+<!-- wangen -->
+<circle cx="112" cy="378" r="44" fill="url(#cheek)"/><circle cx="400" cy="378" r="44" fill="url(#cheek)"/>
+<!-- wenkbrauwen -->
+<path d="M132 214 q36 -26 76 -10" fill="none" stroke="#123aa8" stroke-width="13" stroke-linecap="round"/>
+<path d="M304 204 q40 -16 76 10" fill="none" stroke="#123aa8" stroke-width="13" stroke-linecap="round"/>
+<!-- ogen -->
+<g>
+  <ellipse cx="184" cy="296" rx="66" ry="72" fill="#0f2f9a" opacity=".3"/>
+  <ellipse cx="184" cy="290" rx="64" ry="70" fill="url(#eye)"/>
+  <circle cx="196" cy="298" r="38" fill="url(#iris)"/><circle cx="196" cy="298" r="18" fill="#05070f"/>
+  <circle cx="210" cy="282" r="13" fill="#fff"/><circle cx="182" cy="314" r="6" fill="#fff" opacity=".8"/>
+  <ellipse cx="328" cy="296" rx="66" ry="72" fill="#0f2f9a" opacity=".3"/>
+  <ellipse cx="328" cy="290" rx="64" ry="70" fill="url(#eye)"/>
+  <circle cx="340" cy="298" r="38" fill="url(#iris)"/><circle cx="340" cy="298" r="18" fill="#05070f"/>
+  <circle cx="354" cy="282" r="13" fill="#fff"/><circle cx="326" cy="314" r="6" fill="#fff" opacity=".8"/>
+</g>
+<!-- mond met tong -->
+<path d="M204 384 q52 66 104 0 q-52 14 -104 0z" fill="#101c4a" stroke="#101c4a" stroke-width="10" stroke-linejoin="round"/>
+<g clip-path="url(#mouth)"><ellipse cx="262" cy="428" rx="34" ry="22" fill="#ff7d96"/></g>
+</g></svg>

@@ -234,14 +234,20 @@ function pip(mood = 'idle') {
     <g class="body">
       <ellipse class="foot" cx="38" cy="97" rx="10" ry="5.5"/><ellipse class="foot" cx="62" cy="97" rx="10" ry="5.5"/>
       <path class="arm l" d="M22 62 q-12 4 -12 17"/><path class="arm r" d="M78 62 q12 4 12 17"/>
-      <path class="tuft" d="M49 24 q-4 -15 9 -18 q-1 10 -3 18z"/>
-      <rect class="torso" x="18" y="22" width="64" height="72" rx="31"/>
-      <ellipse class="belly" cx="50" cy="72" rx="20" ry="15"/>
-      <circle class="cheek" cx="27" cy="60" r="5"/><circle class="cheek" cx="73" cy="60" r="5"/>
-      <g class="eye"><ellipse class="white" cx="38" cy="47" rx="9.5" ry="10.5"/><circle class="pupil" cx="39" cy="48" r="4.6"/></g>
-      <g class="eye"><ellipse class="white" cx="62" cy="47" rx="9.5" ry="10.5"/><circle class="pupil" cx="63" cy="48" r="4.6"/></g>
-      <path class="mouth smile" d="M43 63 q7 6 14 0"/><path class="mouth open" d="M41 61 q9 15 18 0z"/><path class="mouth oops" d="M44 67 q6 -5 12 0"/>
-    </g></svg>`;
+      <g class="tuft"><path style="fill:url(#pg-leaf)" d="M48 25 C42 12 48 4 60 2 C61 12 58 20 55 25z"/><path class="vein" d="M51.500 23 C51 16 54 9 58.500 5"/></g>
+      <rect class="torso" style="fill:url(#pg-body)" x="18" y="22" width="64" height="72" rx="31"/>
+      <rect style="fill:url(#pg-shade)" x="18" y="22" width="64" height="72" rx="31"/>
+      <path class="shine" d="M27 41 q4 -9 13 -12"/>
+      <ellipse class="belly" style="fill:url(#pg-belly)" cx="50" cy="73" rx="21" ry="15"/>
+      <circle class="cheek" cx="27" cy="60" r="6"/><circle class="cheek" cx="73" cy="60" r="6"/>
+      <path class="brow l" d="M29 35 q7 -4.500 14 -1.500"/><path class="brow r" d="M57 33.500 q7 -3 14 1.500"/>
+      <g class="eye"><ellipse class="white" style="fill:url(#pg-eye)" cx="38" cy="47" rx="10" ry="11"/><g class="pupil"><circle style="fill:url(#pg-iris)" cx="39.500" cy="48" r="5.600"/><circle cx="39.500" cy="48" r="2.600"/><circle class="gl" cx="41.600" cy="45.800" r="1.900"/><circle class="gl" cx="37.600" cy="50.400" r=".9"/></g></g>
+      <g class="eye"><ellipse class="white" style="fill:url(#pg-eye)" cx="62" cy="47" rx="10" ry="11"/><g class="pupil"><circle style="fill:url(#pg-iris)" cx="63.500" cy="48" r="5.600"/><circle cx="63.500" cy="48" r="2.600"/><circle class="gl" cx="65.600" cy="45.800" r="1.900"/><circle class="gl" cx="61.600" cy="50.400" r=".9"/></g></g>
+      <path class="joy" d="M30 50 q8 -10 16 0"/><path class="joy" d="M54 50 q8 -10 16 0"/>
+      <path class="mouth smile" d="M43 63 q7 6 14 0"/><g class="mouth open"><path d="M41 61 q9 15 18 0z"/><ellipse class="tongue" cx="50.500" cy="68.500" rx="4.500" ry="2.600"/></g><path class="mouth oops" d="M44 67 q6 -5 12 0"/>
+      <path class="drop" d="M81 30 q4 6 0 9 q-4 -3 0 -9z"/>
+    </g>
+    <g class="spark"><path d="M10 26 q1 6 7 7 q-6 1 -7 7 q-1 -6 -7 -7 q6 -1 7 -7z"/><path d="M90 14 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z"/><path d="M94 52 q.700 3.500 4 4 q-3.300 .500 -4 4 q-.700 -3.500 -4 -4 q3.300 -.500 4 -4z"/></g></svg>`;
 }
 
 /* ---------- geluid ---------- */
