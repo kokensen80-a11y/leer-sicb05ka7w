@@ -330,7 +330,7 @@ const views = {
         return `<a class="step x${[0, 1, 2, 1][i % 4]}" data-act="sheet" data-id="${tp.id}" style="--i:${i}"><span class="disc ${state}${isCur ? ' cur' : ''}">${isCur ? '<i class="marker"></i>' : ''}<span>${state === 'done' ? '✓' : i + 1}</span></span>
           <span class="lbl">${isCur ? '<span class="tag new">Verder hier</span>' : ''}<b>${esc(tp.name)}</b><small>${seen}/${tc.length} gezien${due ? ` · ${due} te herhalen` : ''}</small></span></a>`;
       }).join('');
-      return `<a class="level" data-go="deck" data-id="${dk.id}"><small>${dk.exam && dk.exam >= t ? `Toets over ${dk.exam - t} dagen` : `${cs.length} kaarten`}</small><b>${esc(dk.title)}</b>${masteryBar(cs)}</a><div class="path">${nodes}</div>`;
+      return `<a class="level" data-go="deck" data-id="${dk.id}"><small>${dk.exam && dk.exam >= t ? (dk.exam === t ? "Toets vandaag" : dk.exam - t === 1 ? "Toets morgen" : `Toets over ${dk.exam - t} dagen`) : `${cs.length} kaarten`}</small><b>${esc(dk.title)}</b>${masteryBar(cs)}</a><div class="path">${nodes}</div>`;
     }).join('');
     return `${daily}${paths}${legend()}
     <div class="stats">
