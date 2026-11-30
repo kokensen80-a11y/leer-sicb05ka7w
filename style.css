@@ -259,3 +259,56 @@ label.check { transition: background .15s, border-color .15s; }
 .chatbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + var(--safe-b)); z-index: 9; width: min(calc(100% - 24px), 536px); display: flex; gap: 8px; align-items: center; }
 .chatbar input { border-radius: 999px; box-shadow: 0 3px 0 var(--line), 0 10px 24px rgba(16, 22, 19, .08); }
 .chatbar button.round { width: 48px; height: 48px; min-height: 48px; font-size: 20px; color: #fff; }
+
+/* ---------- Pip, het karakter ---------- */
+.pip { display: block; width: 100%; height: auto; overflow: visible; }
+.pip .shadow { fill: rgba(16, 22, 19, .13); }
+.pip .body { transform-box: fill-box; transform-origin: center bottom; animation: pip-breathe 3.2s ease-in-out infinite; }
+.pip .torso { fill: var(--blue); } .pip .belly { fill: #dfe8ff; } .pip .foot { fill: var(--blue-d); } .pip .tuft { fill: var(--green); }
+.pip .arm { fill: none; stroke: var(--blue-d); stroke-width: 7; stroke-linecap: round; }
+.pip .arm.l { transform-origin: 22px 62px; } .pip .arm.r { transform-origin: 78px 62px; }
+.pip .white { fill: #fff; } .pip .pupil { fill: #101613; animation: pip-look 7s ease-in-out infinite; }
+.pip .eye { transform-box: fill-box; transform-origin: center; animation: pip-blink 4.5s infinite; }
+.pip .mouth { display: none; fill: none; stroke: #101613; stroke-width: 3.5; stroke-linecap: round; }
+.pip .mouth.open { fill: #16306e; stroke: none; }
+.pip .mouth.smile { display: block; }
+.pip .cheek { fill: #ff9db0; opacity: 0; transition: opacity .3s; }
+@keyframes pip-breathe { 50% { transform: scale(1.02, .97); } }
+@keyframes pip-blink { 0%, 94%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(.08); } }
+@keyframes pip-look { 0%, 30%, 100% { transform: translate(0, 0); } 40%, 55% { transform: translate(2.5px, 0); } 65%, 80% { transform: translate(-2.5px, 1px); } }
+/* nadenken tijdens de vraag */
+.pip.think .pupil { animation: pip-think 5s ease-in-out infinite; }
+@keyframes pip-think { 0%, 20%, 100% { transform: translate(0, 0); } 30%, 60% { transform: translate(2px, -3px); } 70%, 90% { transform: translate(-1px, 2px); } }
+/* goed: sprongetje met armen omhoog */
+.pip.happy .body, .pip.party .body { animation: pip-jump .75s cubic-bezier(.3, 1.4, .5, 1) both, pip-breathe 3.2s ease-in-out .8s infinite; }
+@keyframes pip-jump { 0% { transform: scale(1.08, .88); } 30% { transform: translateY(-20px) scale(.94, 1.08); } 55% { transform: translateY(0) scale(1.08, .9); } 75% { transform: translateY(-6px) scale(.98, 1.03); } 100% { transform: none; } }
+.pip.happy .mouth.smile, .pip.party .mouth.smile { display: none; } .pip.happy .mouth.open, .pip.party .mouth.open { display: block; }
+.pip.happy .cheek, .pip.party .cheek { opacity: .8; }
+.pip.happy .arm.l, .pip.party .arm.l { animation: pip-up-l .45s cubic-bezier(.3, 1.4, .5, 1) both; }
+.pip.happy .arm.r, .pip.party .arm.r { animation: pip-up-r .45s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes pip-up-l { to { transform: rotate(105deg); } } @keyframes pip-up-r { to { transform: rotate(-105deg); } }
+/* fout: even schudden en inzakken */
+.pip.sad .body { animation: pip-droop .7s both; }
+@keyframes pip-droop { 20% { transform: translateX(-4px) rotate(-3deg); } 45% { transform: translateX(4px) rotate(3deg); } 70% { transform: translateX(-2px) rotate(-1deg); } 100% { transform: scale(1.03, .95); } }
+.pip.sad .mouth.smile { display: none; } .pip.sad .mouth.oops { display: block; }
+.pip.sad .pupil { animation: none; transform: translate(0, 3px); }
+/* zwaaien op het startscherm */
+.pip.wave .arm.r { animation: pip-wave 1.5s ease-in-out .5s 2 both; }
+@keyframes pip-wave { 0%, 100% { transform: rotate(0); } 20%, 60% { transform: rotate(-125deg); } 40%, 80% { transform: rotate(-95deg); } }
+/* les klaar: salto en blijven stuiteren */
+.pip.party .body { transform-origin: center; animation: pip-flip 1s cubic-bezier(.3, 1.2, .5, 1) .45s both, pip-bounce 1.1s ease-in-out 1.6s infinite; }
+@keyframes pip-flip { 0% { transform: scale(1.1, .85); } 45% { transform: translateY(-40px) rotate(200deg) scale(.95, 1.05); } 80% { transform: translateY(0) rotate(360deg) scale(1.08, .9); } 100% { transform: rotate(360deg); } }
+@keyframes pip-bounce { 50% { transform: translateY(-9px) scale(.98, 1.03); } }
+/* plekken */
+.lrow { display: flex; gap: 12px; align-items: flex-end; }
+.pipbox { position: relative; width: 58px; flex: none; margin-bottom: -4px; }
+.say { position: absolute; left: 0; bottom: calc(100% + 4px); white-space: nowrap; background: #fff; border: 2px solid var(--blue); border-radius: 14px 14px 14px 4px; padding: 3px 10px; font-size: 13px; font-weight: 800; color: var(--blue-d); box-shadow: 0 3px 0 var(--blue); animation: popin .45s cubic-bezier(.3, 1.4, .5, 1) both; z-index: 2; }
+.today { position: relative; }
+.pipcorner { float: right; width: 62px; margin: -6px -4px 0 10px; }
+.stage { position: relative; width: 156px; height: 190px; margin: 6px auto 26px; }
+.stage .disc.big { position: absolute; left: 0; bottom: 18px; margin: 0; }
+.stage .pip { position: absolute; left: 50%; top: 0; width: 112px; margin-left: -56px; z-index: 1; }
+.stage .pip .shadow { display: none; }
+.enter .hero > .stage { animation: fadeup .4s both; }
+.enter .stage .disc.big { animation: drop .7s cubic-bezier(.3, 1.2, .5, 1) both; }
+@media (prefers-reduced-motion: reduce) { .pip * { animation: none !important; } }

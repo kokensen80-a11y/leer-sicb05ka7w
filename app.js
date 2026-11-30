@@ -43,7 +43,7 @@ async function callClaude(content, opts = {}) {
   return j.content.filter(b => b.type === 'text').map(b => b.text).join('');
 }
 /* ---------- state ---------- */
-let S = { decks: [], cards: [], days: {}, xp: 0, freezes: 0, frozen: {}, settled: null, settings: { newPerDay: 10, sessionSize: 20, goal: 60, interleave: true } };
+let S = { decks: [], cards: [], days: {}, xp: 0, freezes: 0, frozen: {}, settled: null, settings: { newPerDay: 10, sessionSize: 20, goal: 60, interleave: true, sound: true } };
 let health = { claude: false };
 let server = false; // true = via de Mac-server, false = zelfstandig (iPhone / gehoste webapp)
 let apiKey = localStorage.getItem('leer-key') || '';
@@ -162,7 +162,7 @@ function startSession(deckId, extra, topicId) {
   nextCard();
 }
 function finishSession() { // onthoud hoe de les ging, zodat de volgende zich aanpast
-  if (sess.first) S.last = { day: today(), acc: sess.firstOk / sess.first };
+  if (sess.first) { S.last = { day: today(), acc: sess.firstOk / sess.first }; sfx('done'); }
   save(); go('done');
 }
 // "Hoe was deze les?": één oordeel over de hele les in plaats van een knop na elke kaart
@@ -191,6 +191,7 @@ function reveal() {
   if (el) cur.typed = el.value.trim();
   if (c.type === 'cloze') { if (!cur.typed) return; cur.ok = norm(cur.typed) === norm(c.a); }
   if (c.type === 'mc') { if (cur.picked == null) return; cur.ok = cur.picked === c.correct; }
+  if (c.type !== 'open') sfx(cur.ok ? 'good' : 'bad');
   sess.phase = 'reveal';
   render();
 }
@@ -212,7 +213,8 @@ function grade(g) {
     if (g === 1) sess.wrong.push(c.id);
     Object.assign(c, { s: n.s, d: n.d, last: t, due: t + n.i, reps: c.reps + 1, lapses: c.lapses + (g === 1 ? 1 : 0) });
     d.reviews++; sess.first++;
-    if (g > 1) { d.correct++; sess.firstOk++; }
+    if (g > 1) { d.correct++; sess.firstOk++; sess.combo = (sess.combo || 0) + 1; if ([3, 5, 10, 15, 20].includes(sess.combo)) { sess.cheer = `${sess.combo} op rij!`; setTimeout(() => sfx('combo'), 300); } }
+    else sess.combo = 0;
     // moeite wordt beloond; extra xp als je iets na een lange pauze nog wist
     addXp(g > 1 ? base + Math.min(15, Math.floor(elapsed / 3)) : Math.round(base * 0.4));
   } else addXp(g > 1 ? 3 : 1);
@@ -221,6 +223,50 @@ function grade(g) {
   sess.pos++;
   save();
   nextCard();
+}
+
+/* ---------- Pip, het karakter ---------- */
+// Eigen figuurtje, getekend in SVG en bewogen met CSS. Houdingen: idle, think, happy, sad, wave, party.
+function pip(mood = 'idle') {
+  return `<svg class="pip ${mood}" viewBox="0 0 100 112" aria-hidden="true">
+    <ellipse class="shadow" cx="50" cy="105" rx="26" ry="5"/>
+    <g class="body">
+      <ellipse class="foot" cx="38" cy="97" rx="10" ry="5.5"/><ellipse class="foot" cx="62" cy="97" rx="10" ry="5.5"/>
+      <path class="arm l" d="M22 62 q-12 4 -12 17"/><path class="arm r" d="M78 62 q12 4 12 17"/>
+      <path class="tuft" d="M49 24 q-4 -15 9 -18 q-1 10 -3 18z"/>
+      <rect class="torso" x="18" y="22" width="64" height="72" rx="31"/>
+      <ellipse class="belly" cx="50" cy="72" rx="20" ry="15"/>
+      <circle class="cheek" cx="27" cy="60" r="5"/><circle class="cheek" cx="73" cy="60" r="5"/>
+      <g class="eye"><ellipse class="white" cx="38" cy="47" rx="9.5" ry="10.5"/><circle class="pupil" cx="39" cy="48" r="4.6"/></g>
+      <g class="eye"><ellipse class="white" cx="62" cy="47" rx="9.5" ry="10.5"/><circle class="pupil" cx="63" cy="48" r="4.6"/></g>
+      <path class="mouth smile" d="M43 63 q7 6 14 0"/><path class="mouth open" d="M41 61 q9 15 18 0z"/><path class="mouth oops" d="M44 67 q6 -5 12 0"/>
+    </g></svg>`;
+}
+
+/* ---------- geluid ---------- */
+// Korte toontjes, in de browser gemaakt (geen geluidsbestanden). Uit te zetten bij Instellingen.
+let actx;
+function sfx(name) {
+  if (S.settings.sound === false) return;
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t0 = actx.currentTime;
+    const tone = (freq, at, dur, vol = 0.16, type = 'triangle', slide) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0 + at);
+      if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + at + dur);
+      g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+      o.connect(g).connect(actx.destination); o.start(t0 + at); o.stop(t0 + at + dur + 0.02);
+    };
+    ({
+      pick: () => tone(520, 0, 0.06, 0.07, 'sine'),
+      good: () => { tone(660, 0, 0.13); tone(990, 0.09, 0.26); },
+      bad: () => { tone(311, 0, 0.18, 0.14, 'triangle', 247); tone(233, 0.15, 0.3, 0.13, 'triangle', 175); },
+      combo: () => [784, 988, 1175].forEach((f, i) => tone(f, i * 0.07, 0.16, 0.13)),
+      done: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.22)); [523, 659, 784, 1047].forEach(f => tone(f, 0.5, 0.7, 0.09)); },
+    })[name]?.();
+  } catch { /* geen geluid beschikbaar */ }
 }
 
 /* ---------- vraag het je stof ---------- */
@@ -377,7 +423,7 @@ const views = {
     const weakNames = [...c.weak].map(id => topicOf(id)?.name).filter(Boolean).slice(0, 2);
     const adapt = [c.shaky ? `${c.shaky} kaart${c.shaky === 1 ? '' : 'en'} die je eerder fout had ${c.shaky === 1 ? 'komt' : 'komen'} eerst` : '', c.focus ? `extra herhaling van ${weakNames.join(' en ')}` : '', c.struggled ? 'minder nieuwe stof omdat de vorige les zwaar was' : ''].filter(Boolean);
     const seg = `<div class="seg"><button data-act="mode" data-m="" class="${S.settings.onlyOpen ? "" : "on"}">Alle vragen</button><button data-act="mode" data-m="1" class="${S.settings.onlyOpen ? "on" : ""}">Alleen open vragen</button></div>`;
-    const daily = `<div class="panel today">${seg}${todo
+    const daily = `<div class="panel today">${seg}<div class="pipcorner">${pip('wave')}</div>${todo
       ? `<b>${c.due + c.focus} herhaling${c.due + c.focus === 1 ? '' : 'en'} · ${c.fresh} nieuw</b><div class="mute small">Ongeveer ${Math.max(2, Math.round(Math.min(todo, S.settings.sessionSize) * 0.5))} minuten, alle onderwerpen door elkaar.</div>${c.cram ? `<div class="adapt"><span class="tag new">Tentamenmodus</span> Je toets is binnen twee dagen: alle stof van dat vak is nu beschikbaar, zonder daglimiet. Doe zoveel sessies als je wilt of kies een onderwerp op het pad.</div>` : ""}${adapt.length ? `<div class="adapt"><span class="tag new">Aangepast op je fouten</span> ${esc(adapt.join(', '))}.</div>` : ''}<button class="primary big" data-act="start">Start sessie</button>`
       : `<b>Klaar voor vandaag</b><div class="mute small">${isFinite(next) ? `Volgende herhaling ${next - t <= 1 ? 'morgen' : `over ${next - t} dagen`}.` : ''} Wachten hoort erbij: herhalen werkt het best als je het bijna vergeten bent.</div>${c.seen ? '<button class="big" data-act="extra">Extra oefenen</button>' : ''}`}</div>`;
     const paths = S.decks.map(dk => {
@@ -447,7 +493,7 @@ const views = {
       }
 bar += `<button class="${good === false ? 'blue' : 'primary'} big" data-act="next">Verder</button>${c.type === 'cloze' && !cur.ok ? '<button class="ghost" style="width:100%" data-act="grade" data-g="3">Ik had het toch goed</button>' : ''}`;
     }
-    return `<div class="lesson">${top}<div class="lbody">${tags}${q}${body}</div><div class="lbar ${good === true ? 'good' : good === false ? 'bad' : ''}">${bar}</div></div>`;
+    return `<div class="lesson">${top}<div class="lbody">${tags}${q}${body}</div><div class="lbar ${good === true ? 'good' : good === false ? 'bad' : ''}"><div class="lrow"><div class="pipbox">${ask && sess.cheer ? `<span class="say">${esc(sess.cheer)}</span>` : ''}${pip(ask ? 'think' : good === true ? 'happy' : good === false ? 'sad' : 'idle')}</div><div class="grow">${bar}</div></div></div></div>`;
   },
 
   done() {
@@ -455,7 +501,7 @@ bar += `<button class="${good === false ? 'blue' : 'primary'} big" data-act="nex
     const missed = sess.wrong.map(cardOf).filter(Boolean);
     const rated = { easy: `Genoteerd. Wat je goed had schuift verder weg en je krijgt meer nieuwe stof: ${newLimit()} nieuwe kaarten per dag.`, ok: 'Genoteerd. De planning blijft zoals hij is.', hard: `Genoteerd. Wat je goed had komt eerder terug en je krijgt minder nieuwe stof: ${newLimit()} nieuwe kaarten per dag.` }[sess.rated];
     const shownXp = sess.counted ? sess.xp : 0; sess.counted = true;
-    return `<div class="hero won"><div class="confetti">${Array.from({ length: 34 }, (_, i) => { const a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 130; return `<i style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r * 0.8 + 40)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.15 + 0.25).toFixed(2)}s;--c:var(--${['green', 'blue', 'green', 's2', 's1'][i % 5]})"></i>`; }).join('')}</div><div class="disc big done"><span>✓</span></div><h1>Sessie klaar!</h1>
+    return `<div class="hero won"><div class="confetti">${Array.from({ length: 34 }, (_, i) => { const a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 130; return `<i style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r * 0.8 + 40)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.15 + 0.25).toFixed(2)}s;--c:var(--${['green', 'blue', 'green', 's2', 's1'][i % 5]})"></i>`; }).join('')}</div><div class="stage">${pip(sess.first ? 'party' : 'idle')}<div class="disc big done"></div></div><h1>${!sess.first ? 'Sessie gestopt' : pct === 100 ? 'Foutloos!' : pct >= 80 ? 'Sterk gedaan!' : pct >= 60 ? 'Goed bezig!' : 'Doorzetten loont'}</h1>
     <div class="stats"><div class="stat g"><b data-count="${sess.xp}">${shownXp}</b><span>xp verdiend</span></div><div class="stat b"><b>${sess.firstOk}<small class="mute" style="font-size:18px">/${sess.first}</small></b><span>in één keer goed</span></div>
       <div class="stat"><b>${streak()}</b><span>dagen reeks</span></div><div class="stat"><b>${lvl}</b><span>${lvl > sess.lvl0 ? 'nieuw level!' : `level · nog ${levelStart(lvl + 1) - S.xp} xp`}</span></div></div>
     ${missed.length ? `<div class="panel missed"><b>${missed.length} fout, daar past de app de volgende lessen op aan</b><ul>${missed.slice(0, 5).map(m => `<li>${esc(m.q.replace(/_{3,}/, '…'))}</li>`).join('')}</ul>${missed.length > 5 ? `<div class="small mute">en nog ${missed.length - 5}</div>` : ''}<div class="small mute">Deze komen morgen als eerste terug.</div></div>` : sess.first ? '<p class="mute">Alles in één keer goed. Deze kaarten schuiven verder weg.</p>' : ''}
@@ -500,7 +546,8 @@ bar += `<button class="${good === false ? 'blue' : 'primary'} big" data-act="nex
       <div class="row"><span class="grow">Nieuwe kaarten per dag</span><input type="number" data-set="newPerDay" min="0" max="100" value="${s.newPerDay}"></div>
       <div class="row" style="margin-top:10px"><span class="grow">Kaarten per sessie</span><input type="number" data-set="sessionSize" min="5" max="100" value="${s.sessionSize}"></div>
       <div class="row" style="margin-top:10px"><span class="grow">Dagdoel (xp)</span><input type="number" data-set="goal" min="10" max="1000" step="10" value="${s.goal}"></div>
-      <label class="check" style="margin-top:10px"><input type="checkbox" data-set="interleave" ${s.interleave ? 'checked' : ''}><span>Onderwerpen door elkaar aanbieden<br><span class="small mute">Voelt lastiger, maar helpt je verschillen tussen onderwerpen te zien.</span></span></label></div>
+      <label class="check" style="margin-top:10px"><input type="checkbox" data-set="sound" ${s.sound !== false ? 'checked' : ''}><span>Geluid<br><span class="small mute">Toontjes bij goed, fout en les klaar. Staat je iPhone op stil, dan hoor je niets.</span></span></label>
+      <label class="check"><input type="checkbox" data-set="interleave" ${s.interleave ? 'checked' : ''}><span>Onderwerpen door elkaar aanbieden<br><span class="small mute">Voelt lastiger, maar helpt je verschillen tussen onderwerpen te zien.</span></span></label></div>
     ${server ? '' : `<h2>Koppeling met Claude</h2><div class="panel">
       <p class="small mute">Met een API-sleutel kijkt Claude je uitleg bij de Eindbaas na. Je maakt een sleutel aan op console.anthropic.com en betaalt per gebruik (enkele centen per keer). De sleutel blijft alleen op dit toestel staan. Zonder sleutel vink je zelf aan welke punten je had.</p>
       <div class="row"><input id="key" type="password" class="grow" style="width:auto" placeholder="sk-ant-…" value="${esc(apiKey)}" autocomplete="off"><button data-act="savekey">Bewaar</button></div>
@@ -535,7 +582,7 @@ function render() {
   app.className = (entering ? 'enter ' : '') + (keys.reveal !== lastKeys.reveal && view.name === 'session' && sess.phase === 'reveal' ? 'reveal' : '');
   lastKeys = keys;
   document.querySelectorAll('[data-to]').forEach(el => requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = el.dataset.to + '%'; })));
-  if (view.name === 'session') { sess.shown = 100 * sess.done / sess.total; sess.gain = 0; }
+  if (view.name === 'session') { sess.shown = 100 * sess.done / sess.total; sess.gain = 0; sess.cheer = ''; }
   if (entering) document.querySelectorAll('[data-count]').forEach(el => {
     const to = +el.dataset.count, t0 = performance.now() + 250;
     const frame = now => { const p = clamp((now - t0) / 800, 0, 1); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(frame); };
@@ -552,13 +599,13 @@ const acts = {
   start: d => startSession(d.id || null, false),
   extra: d => startSession(d.id || null, true),
   stop: () => finishSession(),
-  next: () => grade(suggested(cardOf(sess.queue[sess.pos]))),
+  next: () => { const c = cardOf(sess.queue[sess.pos]), g = suggested(c); if (c.type === 'open') sfx(g > 1 ? 'good' : 'bad'); grade(g); },
   rate: d => rateLesson(d.r),
   ask: d => askStof(d.q),
   asksend: () => askStof($('#chatin').value),
   mode: d => { S.settings.onlyOpen = !!d.m; save(); render(); },
   reveal,
-  pick: d => { sess.cur.picked = Number(d.i); render(); },
+  pick: d => { sess.cur.picked = Number(d.i); sfx('pick'); render(); },
   sheet: d => { $('#sheet').innerHTML = sheetHtml(d.id); },
   closesheet: () => { const el = $('#sheet'); el.classList.add('out'); setTimeout(() => { el.innerHTML = ''; el.classList.remove('out'); }, 180); },
   starttopic: d => startSession(null, false, d.id),
