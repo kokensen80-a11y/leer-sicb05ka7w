@@ -242,7 +242,7 @@ function pip(mood = 'idle', kind = 'blob') {
   const eye = (x, s) => `<g class="eye ${s}"><circle class="white" cx="${x}" cy="${cy}" r="${r}"/><g class="pupil"><circle cx="${x + K.dx}" cy="${cy + 1}" r="${r * K.pk}"/></g></g>${K.round ? `<circle class="lidt ${s}" cx="${x}" cy="${cy - 2 * r - 5}" r="${r + 5}"/>` : `<rect class="lidt ${s}" x="${x - r - 9}" y="${cy - r - 44}" width="${2 * r + 18}" height="44"/>`}<circle class="lidb ${s}" cx="${x}" cy="${cy + 2 * r + 5}" r="${r + 4.5}"/>`;
   // Twee lagen: het lijf is een eigen SVG, zodat rek en sprongen door de grafische kaart gaan en niet elke keer opnieuw getekend worden.
   return `<span class="pip ${mood} ${kind}" aria-hidden="true">
-    <svg class="under" viewBox="0 0 100 112"><ellipse class="shadow" cx="50" cy="106" rx="${K.sh}" ry="4.5"/>
+    <i class="shadow" style="--sw:${K.sh * 2}%"></i><svg class="under" viewBox="0 0 100 112">
       <g class="spark"><path d="M8 24 q1 6 7 7 q-6 1 -7 7 q-1 -6 -7 -7 q6 -1 7 -7z"/><path d="M92 12 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z"/><path d="M96 50 q.7 3.5 4 4 q-3.3 .5 -4 4 q-.7 -3.5 -4 -4 q3.3 -.5 4 -4z"/></g></svg>
     <svg class="body" viewBox="0 0 100 112"><clipPath id="pc-${kind}"><path d="${K.d}"/></clipPath><path class="shape" d="${K.d}"/><g clip-path="url(#pc-${kind})"><g class="eyes">${eye(xs[0], 'l')}${eye(xs[1], 'r')}</g><rect class="lo" x="0" y="0" width="100" height="112" style="fill:url(#pg-lo)"/></g><path class="tear" d="M${xs[0] - 2} ${cy + r - 2} q5 8 0 12 q-5 -4 0 -12z"/></svg></span>`;
 }

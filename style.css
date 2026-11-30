@@ -900,3 +900,33 @@ nav a.on { background: color-mix(in srgb, currentColor 12%, #fff); border-color:
 .hero.won { background: none; }
 .week .on i { background: var(--green); } .week .now small { color: var(--red); }
 .seg button.on { color: var(--ink); }
+
+/* ================= kop vast bovenaan, kleuren per icoon ================= */
+header { position: sticky; top: 0; z-index: 8; background: #fff; padding: calc(6px + env(safe-area-inset-top)) 22px 6px; max-width: none; }
+header .hud { max-width: 516px; margin: 0 auto; }
+.unit { top: calc(50px + env(safe-area-inset-top)); }
+.hud .lv, .hud .lv.off { color: var(--yellow-d); } .hud .lv svg { fill: var(--yellow); stroke: var(--yellow); }
+.hud .fl, .hud .fl.off { color: var(--red-d); } .hud .fl svg, .hud .fl.off svg { fill: var(--red); stroke: var(--red); }
+.hud .xp, .hud .xp.off { color: var(--blue); } .hud .xp svg { fill: var(--blue); stroke: var(--blue); }
+.hud .fr, .hud .fr.off { color: var(--green-d); } .hud .fr svg, .hud .fr.off svg { fill: var(--green); stroke: var(--green); }
+nav a:nth-child(1) { color: var(--yellow-d); } nav a:nth-child(2) { color: var(--red); } nav a:nth-child(3) { color: var(--blue); } nav a:nth-child(4) { color: var(--green); }
+nav a:nth-child(1) svg { stroke: var(--yellow); }
+
+/* ================= leerpad vloeiend ================= */
+/* schaduw onder het poppetje als gewoon vlakje: verschuiven en schalen kost dan niets */
+.pip i.shadow { position: absolute; left: 50%; top: 90.600%; width: var(--sw); height: 8%; margin-left: calc(var(--sw) / -2); border-radius: 50%; background: rgba(16, 22, 19, .2); transform-origin: center; }
+/* rustbewegingen: één doorlopende, zachte golf in plaats van veel korte stootjes */
+@keyframes k-idle { 0%, 50%, 100% { transform: none; } 25% { transform: scale(1.03, .97); } 62% { transform: scale(1.1, .88); animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 71% { transform: translateY(-10px) scale(.94, 1.08); animation-timing-function: cubic-bezier(.6, 0, .9, .4); } 80% { transform: scale(1.08, .92); animation-timing-function: ease-out; } 88% { transform: scale(.99, 1.02); } }
+@keyframes k-aloof { 0%, 50%, 100% { transform: none; } 25% { transform: scale(1.025, .975); } 62%, 84% { transform: rotate(4deg) translateX(2px); } }
+@keyframes k-doof { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg) scale(1.03, .97); } }
+@keyframes y-nerv { 0%, 40%, 100% { transform: none; } 20% { transform: scale(.98, 1.03); } 52% { transform: scale(1.1, .9); animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 60% { transform: translateY(-12px) scale(.9, 1.12); animation-timing-function: cubic-bezier(.6, 0, .9, .4); } 70% { transform: scale(1.12, .9); animation-timing-function: ease-out; } 80% { transform: scale(.98, 1.03); } }
+@keyframes r-grump { 0%, 50%, 100% { transform: none; } 25% { transform: scale(1.06, .94); } 64%, 86% { transform: rotate(-6deg); } 75% { transform: rotate(-6deg) scale(1.05, .95); } }
+.pip .body { animation-timing-function: ease-in-out; }
+@keyframes k-shadow-idle { 0%, 62%, 80%, 100% { transform: none; opacity: 1; } 71% { transform: scale(.7); opacity: .6; } }
+/* binnenkomen: alleen de knoppen die je ziet veren in, de rest staat er meteen */
+.enter .prow:nth-child(n+9) { animation: none; }
+.enter .prow { animation-timing-function: var(--out); animation-duration: .4s; }
+/* op het pad geen extra lussen binnen de knoppen */
+.node.cur svg, .node.day svg, .node.cur::before { animation: none; }
+.enter .node.cur .ring { animation: none; }
+.unit { will-change: transform; }
