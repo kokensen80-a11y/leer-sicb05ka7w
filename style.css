@@ -980,3 +980,7 @@ html.theming, html.theming body, html.theming header, html.theming nav, html.the
 @keyframes m-shine { 0%, 50% { transform: translateX(0); opacity: 0; } 60% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(400%); opacity: 0; } }
 /* het getal midden in het dikste deel van de vlam */
 .flame b { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); margin: 0; font-size: 42px; line-height: 1; text-shadow: 0 2px 0 var(--red-d); }
+/* vlam en getal bewegen als één geheel */
+.flame svg, .enter .flame svg { animation: none; }
+.flame { transform-origin: 50% 78%; animation: m-flick 1.7s ease-in-out .8s infinite; will-change: transform; }
+.enter .hero > .flame { animation: drop .7s cubic-bezier(.3, 1.3, .5, 1) both, m-flick 1.7s ease-in-out .8s infinite; }
