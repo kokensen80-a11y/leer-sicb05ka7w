@@ -127,11 +127,15 @@ function plan(deckId, topicId) {
   const struggled = !!S.last && S.last.acc < 0.6 && S.last.day >= t - 2;
   let room = topicId ? newLimit() : Math.max(0, newLimit() - (S.days[t]?.new || 0));
   if (struggled) room = Math.ceil(room / 2);
-  return { pool, due, focus, fresh: pool.filter(c => !c.reps).slice(0, room), struggled, weak };
+  // tentamenmodus: is de toets binnen twee dagen, dan vervalt de daglimiet voor dat vak en komt die stof eerst
+  const cram = new Set(S.decks.filter(d => d.exam != null && d.exam >= t && d.exam - t <= 2).map(d => d.id));
+  const unseen = pool.filter(c => !c.reps);
+  const fresh = [...unseen.filter(c => cram.has(c.deck)), ...unseen.filter(c => !cram.has(c.deck)).slice(0, room)];
+  return { pool, due, focus, fresh, struggled: struggled && !cram.size, weak, cram: pool.some(c => cram.has(c.deck)) };
 }
 function counts(deckId) {
   const p = plan(deckId);
-  return { due: p.due.length, focus: p.focus.length, fresh: p.fresh.length, shaky: p.due.filter(shaky).length, struggled: p.struggled, weak: p.weak, total: p.pool.length, seen: p.pool.filter(c => c.reps).length };
+  return { due: p.due.length, focus: p.focus.length, fresh: p.fresh.length, shaky: p.due.filter(shaky).length, struggled: p.struggled, cram: p.cram, weak: p.weak, total: p.pool.length, seen: p.pool.filter(c => c.reps).length };
 }
 function arrange(cards) { // interleaving: nooit twee keer hetzelfde onderwerp achter elkaar als het kan
   const pool = shuffle(cards.slice());
@@ -311,7 +315,7 @@ const views = {
     const weakNames = [...c.weak].map(id => topicOf(id)?.name).filter(Boolean).slice(0, 2);
     const adapt = [c.shaky ? `${c.shaky} kaart${c.shaky === 1 ? '' : 'en'} die je eerder fout had ${c.shaky === 1 ? 'komt' : 'komen'} eerst` : '', c.focus ? `extra herhaling van ${weakNames.join(' en ')}` : '', c.struggled ? 'minder nieuwe stof omdat de vorige les zwaar was' : ''].filter(Boolean);
     const daily = `<div class="panel today">${todo
-      ? `<b>${c.due + c.focus} herhaling${c.due + c.focus === 1 ? '' : 'en'} · ${c.fresh} nieuw</b><div class="mute small">Ongeveer ${Math.max(2, Math.round(Math.min(todo, S.settings.sessionSize) * 0.5))} minuten, alle onderwerpen door elkaar.</div>${adapt.length ? `<div class="adapt"><span class="tag new">Aangepast op je fouten</span> ${esc(adapt.join(', '))}.</div>` : ''}<button class="primary big" data-act="start">Start sessie</button>`
+      ? `<b>${c.due + c.focus} herhaling${c.due + c.focus === 1 ? '' : 'en'} · ${c.fresh} nieuw</b><div class="mute small">Ongeveer ${Math.max(2, Math.round(Math.min(todo, S.settings.sessionSize) * 0.5))} minuten, alle onderwerpen door elkaar.</div>${c.cram ? `<div class="adapt"><span class="tag new">Tentamenmodus</span> Je toets is binnen twee dagen: alle stof van dat vak is nu beschikbaar, zonder daglimiet. Doe zoveel sessies als je wilt of kies een onderwerp op het pad.</div>` : ""}${adapt.length ? `<div class="adapt"><span class="tag new">Aangepast op je fouten</span> ${esc(adapt.join(', '))}.</div>` : ''}<button class="primary big" data-act="start">Start sessie</button>`
       : `<b>Klaar voor vandaag</b><div class="mute small">${isFinite(next) ? `Volgende herhaling ${next - t <= 1 ? 'morgen' : `over ${next - t} dagen`}.` : ''} Wachten hoort erbij: herhalen werkt het best als je het bijna vergeten bent.</div>${c.seen ? '<button class="big" data-act="extra">Extra oefenen</button>' : ''}`}</div>`;
     const paths = S.decks.map(dk => {
       const cs = S.cards.filter(x => x.deck === dk.id);
