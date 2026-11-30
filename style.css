@@ -742,3 +742,14 @@ input[type=checkbox] { transition: transform .2s var(--spring, ease-out); } inpu
 .flame span { animation: m-flick 1.7s ease-in-out .8s infinite; }
 @media (prefers-reduced-motion: reduce) { .hud svg, .node svg, .node::before, button::after, .ltop .bar .fill::before { animation: none !important; } }
 button.big.primary, button.big.blue { position: relative; overflow: hidden; }
+
+/* ================= lettertype: Momo Trust Display voor koppen, knoppen en cijfers; Momo Trust Sans voor leestekst ================= */
+body { font-family: "Momo Trust Sans", ui-rounded, -apple-system, "Segoe UI", sans-serif; font-size: 16px; }
+h1, h2, h3, .how, button, .unit, .hud, .kicker, .cap, .node .go, .lbar .fb, .tcard, .stat, .tag, .cheer, .week small, .flame b, .ltop .pill, .answer small, .mine small, .field label, .back, .lbl b {
+  font-family: "Momo Trust Display", "Momo Trust Sans", ui-rounded, sans-serif; font-weight: 400; font-synthesis: none; }
+.opts button, .tips button, button.ghost { font-family: "Momo Trust Sans", ui-rounded, sans-serif; font-weight: 600; }
+h1 { font-size: 28px; } .how { font-size: 23px; } .bubble .q { font-size: 17px; font-weight: 600; } .asker.big .bubble .q { font-size: 21px; }
+.unit b { font-size: 19px; } .unit small { font-size: 12px; }
+button.big { font-size: 16px; letter-spacing: .04em; } .opts button { font-size: 15.5px; } .node .go { font-size: 14px; }
+.lbar .fb { font-size: 22px; } .tcard b { font-size: 21px; } .tcard small { font-size: 11px; }
+.seg button { font-size: 14px; } .kicker { font-size: 13px; } .cap { font-size: 12px; } .hud span { font-size: 17px; }
