@@ -153,7 +153,8 @@ function startSession(deckId, extra, topicId) {
     list = [...due, ...focus, ...p.fresh.slice(0, size - due.length - focus.length)];
   }
   if (!list.length) return;
-  sess = { queue: arrange(list).map(c => c.id), pos: 0, seen: new Set(), total: list.length, done: 0, xp: 0, first: 0, firstOk: 0, lvl0: level(S.xp), deckId, snap: {}, wrong: [] };
+  const first = extra ? [] : list.filter(shaky); // wat je eerder fout had staat ook echt vooraan in de les
+  sess = { queue: [...arrange(first), ...arrange(list.filter(c => !first.includes(c)))].map(c => c.id), pos: 0, seen: new Set(), total: list.length, done: 0, xp: 0, first: 0, firstOk: 0, lvl0: level(S.xp), deckId, snap: {}, wrong: [] };
   nextCard();
 }
 function finishSession() { // onthoud hoe de les ging, zodat de volgende zich aanpast
