@@ -963,3 +963,18 @@ html.theming, html.theming body, html.theming header, html.theming nav, html.the
 .opts button.sel, .lesson .opts button.sel { animation: pop .16s ease-out; }
 .lbar button.big.primary:not(:disabled) { animation: none; }
 .lbar button { transition: transform .06s, box-shadow .06s; }
+
+/* reeks goede antwoorden: klein boven de voortgangsbalk, geen losse melding meer */
+.barwrap { position: relative; }
+.inrow { position: absolute; left: 0; right: 0; bottom: calc(100% + 3px); text-align: center; font-family: "Momo Trust Display", sans-serif; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ad, var(--blue)); white-space: nowrap; }
+.inrow.new { animation: popin .5s var(--spring, ease-out) both; }
+.ltop { margin-top: 12px; }
+/* reeks-scherm: eigen vlam in plaats van een emoji */
+.flame svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--red); stroke: var(--red); stroke-width: 1; stroke-linejoin: round; transform-origin: 50% 95%; animation: m-flick 1.7s ease-in-out .8s infinite; }
+.enter .flame svg { animation: drop .7s cubic-bezier(.3, 1.3, .5, 1) both, m-flick 1.7s ease-in-out .8s infinite; }
+.flame b { margin-top: 58px; color: #fff; -webkit-text-stroke: 0; text-shadow: 0 3px 0 var(--red-d); font-family: "Momo Trust Display", sans-serif; font-weight: 400; }
+/* glans: komt zacht op, loopt naar rechts en dooft uit vóór het einde, zodat hij niet wegspringt */
+.ltop .bar .fill { transform: translateZ(0); }
+.ltop .bar .fill::before, button.big::after { will-change: auto; opacity: 0; }
+@keyframes m-sweep { 0%, 35% { transform: translateX(0); opacity: 0; } 48% { opacity: 1; } 78% { opacity: 1; } 100% { transform: translateX(330%); opacity: 0; } }
+@keyframes m-shine { 0%, 50% { transform: translateX(0); opacity: 0; } 60% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(400%); opacity: 0; } }

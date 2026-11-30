@@ -507,7 +507,7 @@ const views = {
 
   session() {
     const c = cardOf(sess.queue[sess.pos]), cur = sess.cur, repeat = sess.seen.has(c.id), ask = sess.phase === 'ask';
-    const top = `<div class="ltop"><button class="round" data-act="stop" aria-label="Stop">✕</button><div class="bar grow${(sess.combo || 0) >= 3 ? ' hot' : ''}"><i class="fill" style="width:${sess.shown || 0}%" data-to="${100 * sess.done / sess.total}"></i></div><span class="pill${sess.gain ? ' bump' : ''}">${ICON.bolt}${sess.xp}${sess.gain ? `<b class="xpfloat">+${sess.gain}</b>` : ''}</span></div>`;
+    const top = `<div class="ltop"><button class="round" data-act="stop" aria-label="Stop">✕</button><div class="grow barwrap">${(sess.combo || 0) >= 3 ? `<small class="inrow${sess.cheer ? ' new' : ''}">${sess.combo} op rij</small>` : ''}<div class="bar${(sess.combo || 0) >= 3 ? ' hot' : ''}"><i class="fill" style="width:${sess.shown || 0}%" data-to="${100 * sess.done / sess.total}"></i></div></div><span class="pill${sess.gain ? ' bump' : ''}">${ICON.bolt}${sess.xp}${sess.gain ? `<b class="xpfloat">+${sess.gain}</b>` : ''}</span></div>`;
     const label = !c.reps && !repeat ? ['new', '✦', 'Nieuw, gok gerust'] : repeat ? ['again', '↻', 'Nog een keer'] : shaky(c) ? ['again', '↻', 'Eerder fout'] : null;
     const how = { mc: 'Kies het juiste antwoord', cloze: 'Vul het ontbrekende woord in', open: 'Leg uit in je eigen woorden' }[c.type];
     const good = !ask && c.type !== 'open' ? cur.ok : null;
@@ -528,7 +528,7 @@ const views = {
         ${good ? '' : `<small class="cap">Het juiste antwoord</small><p><b>${esc(c.type === 'mc' ? c.options[c.correct] : c.a)}</b></p>`}${c.explain ? `<small class="cap">Waarom?</small><p>${esc(c.explain)}</p>` : ''}`;
       bar += `<button class="${good === false ? 'red' : 'primary'} big" data-act="next">${good === false ? 'Begrepen' : 'Verder'}</button>${c.type === 'cloze' && !cur.ok ? '<button class="ghost" style="width:100%" data-act="grade" data-g="3">Ik had het toch goed</button>' : ''}`;
     }
-    return `<div class="lesson t-${CAST[sess.pos % 4]}">${top}<div class="lbody">${head}${body}</div>${ask && sess.cheer ? `<div class="cheer">🔥 ${esc(sess.cheer)}</div>` : ''}<div class="lbar ${good === true ? 'good' : good === false ? 'bad' : ''}">${bar}</div></div>`;
+    return `<div class="lesson t-${CAST[sess.pos % 4]}">${top}<div class="lbody">${head}${body}</div><div class="lbar ${good === true ? 'good' : good === false ? 'bad' : ''}">${bar}</div></div>`;
   },
 
   done() {
@@ -555,7 +555,7 @@ const views = {
     }
     // 3. reeks: alleen als je in deze les je dagdoel hebt gehaald
     const st = streak(), names = ['Z', 'M', 'D', 'W', 'D', 'V', 'Z'];
-    return `<div class="hero"><div class="flame"><span>🔥</span><b data-count="${st}">${Math.max(0, st - 1)}</b></div><h1 class="tblue">${st === 1 ? 'dag reeks' : 'dagen reeks'}</h1>
+    return `<div class="hero"><div class="flame">${ICON.flame}<b data-count="${st}">${Math.max(0, st - 1)}</b></div><h1 class="tblue">${st === 1 ? 'dag reeks' : 'dagen reeks'}</h1>
       <div class="week">${Array.from({ length: 7 }, (_, i) => { const d = t - 6 + i; return `<div class="${met(d) ? 'on' : S.frozen[d] ? 'ice' : ''}${d === t ? ' now' : ''}"><small>${names[new Date(d * 864e5).getUTCDay()]}</small><i>${met(d) ? '✓' : S.frozen[d] ? '❄' : ''}</i></div>`; }).join('')}</div>
       <p class="mute">Je dagdoel van ${S.settings.goal} xp is gehaald. Kom morgen terug om je reeks te verlengen.</p>
       <button class="blue big" data-act="donenext">Verder</button></div>`;
