@@ -241,3 +241,21 @@ label.check { transition: background .15s, border-color .15s; }
 .rate { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .hero .rate button { margin-top: 0; padding: 10px 4px; font-size: 14px; border-radius: 16px; }
 .enter .hero .panel { animation: fadeup .45s .55s both; }
+
+/* ---------- vraag het je stof ---------- */
+.chat { display: flex; flex-direction: column; gap: 10px; padding-bottom: 70px; }
+.msg { max-width: 86%; padding: 11px 15px; border-radius: 20px; line-height: 1.45; }
+.chat .msg:last-child { animation: fadeup .3s both; }
+.msg.me { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 6px; }
+.msg.bot { align-self: flex-start; background: #fff; border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); border-bottom-left-radius: 6px; }
+.msg.bot.none { background: var(--soft); color: var(--mute); box-shadow: none; }
+.msg.bot.err { border-color: var(--bad); box-shadow: 0 3px 0 var(--bad); color: var(--bad); }
+.msg small { display: block; margin-top: 8px; font-size: 12px; color: var(--green-d); font-weight: 700; }
+.typing { display: flex; gap: 5px; padding: 16px 18px; }
+.typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--mute); animation: bob 1s ease-in-out infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+.tips { display: grid; gap: 8px; margin-top: 6px; }
+.tips button { text-align: left; border-radius: 18px; font-weight: 600; }
+.chatbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + var(--safe-b)); z-index: 9; width: min(calc(100% - 24px), 536px); display: flex; gap: 8px; align-items: center; }
+.chatbar input { border-radius: 999px; box-shadow: 0 3px 0 var(--line), 0 10px 24px rgba(16, 22, 19, .08); }
+.chatbar button.round { width: 48px; height: 48px; min-height: 48px; font-size: 20px; color: #fff; }

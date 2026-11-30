@@ -1,5 +1,5 @@
 // Maakt de app offline bruikbaar: eerst het netwerk proberen (zodat updates meteen binnenkomen), anders de bewaarde versie.
-const CACHE = 'leer-app-v6';
+const CACHE = 'leer-app-v7';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'shared.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
