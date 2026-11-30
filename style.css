@@ -713,7 +713,7 @@ nav a:active svg { transform: scale(.82); } nav a svg { transition: transform .1
 /* les: glans loopt over de voortgang, label draait in, knop meldt zich als je kunt controleren */
 .ltop .bar .fill { overflow: hidden; }
 .ltop .bar .fill::before { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .5), transparent); animation: m-sweep 2.4s ease-in-out infinite; }
-@keyframes m-sweep { 0%, 40% { left: -40%; } 100% { left: 110%; } }
+@keyframes m-sweep { 0%, 40% { transform: translateX(0); } 100% { transform: translateX(380%); } }
 .enter .kicker i { animation: m-spin .7s var(--spring, ease-out) both; } @keyframes m-spin { from { transform: rotate(-180deg) scale(0); } }
 .enter .how { animation: fadeup .3s .05s both; }
 .lbar button.big.primary:not(:disabled), .sheet button.big.primary { position: relative; overflow: hidden; }
@@ -721,7 +721,7 @@ nav a:active svg { transform: scale(.82); } nav a svg { transition: transform .1
 @keyframes m-ready { from { transform: scale(.94); } }
 button.big.primary:not(:disabled)::after, button.big.blue::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .32), transparent); animation: m-shine 3.6s ease-in-out infinite; pointer-events: none; }
 button.big.blue { position: relative; overflow: hidden; }
-@keyframes m-shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes m-shine { 0%, 55% { transform: translateX(0); } 100% { transform: translateX(430%); } }
 .opts button.sel { transform-origin: center; }
 .reveal .opts .right { animation: m-right .6s var(--spring, ease-out); } @keyframes m-right { 0% { transform: scale(.96); } 100% { transform: none; } }
 .reveal .cap { animation: fadeup .3s .2s both; } .reveal .lbar p { animation: fadeup .3s .26s both; } .reveal .lbar button { animation: fadeup .3s .32s both; }
@@ -848,3 +848,55 @@ body.testing .lesson { flex: 1; height: auto; min-height: 0; }
 .pip.wave.tri .body { animation: k-hello 2.2s .25s both, k-doof 5s 2.45s infinite; }
 .pip.wave.rect .body { animation: k-hello 2.2s .5s both, y-nerv 3.2s 2.7s infinite; }
 .pip.wave.sq .body { animation: k-hello 2.2s .75s both, r-grump 6s 2.95s infinite; }
+
+/* ================= vloeiend: lijf als eigen laag, minder gelijktijdige beweging ================= */
+.pip { position: relative; display: block; aspect-ratio: 100 / 112; }
+.pip > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+.pip .body { will-change: transform; backface-visibility: hidden; }
+.pip.blob .body, .pip.tri .body, .pip.rect .body, .pip.sq .body { transform-origin: 50% 88%; }
+.pip.party[class] .body, .pip.tri.happy[class] .body { transform-origin: 50% 53%; }
+.stage .mate .pip { position: relative; }
+.pip.zz, .pip.zz * { animation-play-state: paused !important; }
+/* de glim op de padknoppen alleen nog op de knop waar je bent; veertig tegelijk kostte te veel */
+.node::before { animation: none; } .node.cur::before { animation: m-glint 4s ease-in-out infinite; }
+.ltop .bar .fill::before, button.big::after { will-change: transform; }
+.node .go, .hud svg { will-change: transform; }
+
+/* ================= kleur: wit als basis, blauw, groen, geel en rood elk een gelijk deel ================= */
+:root { --yellow: #ffc21a; --yellow-d: #d99a00; --yellow-soft: #fff4d1; --red: #ff4b3e; --red-d: #d4372c; --red-soft: #ffe6e3; }
+/* kop: één teller per kleur */
+.hud .lv { color: var(--green-d); } .hud .lv svg { fill: var(--green); stroke: var(--green); }
+.hud .fl { color: var(--red-d); } .hud .fl svg { fill: var(--red); stroke: var(--red); }
+.hud .xp { color: var(--yellow-d); } .hud .xp svg { fill: var(--yellow); stroke: var(--yellow); }
+.hud .fr { color: var(--blue); } .hud .fr svg { fill: var(--blue); stroke: var(--blue); }
+.hud .off { color: #b3bdb8; } .hud .off svg { fill: #cdd5d1; stroke: #cdd5d1; }
+/* tabbalk: één tab per kleur */
+nav a:nth-child(1) { color: var(--blue); } nav a:nth-child(2) { color: var(--green); } nav a:nth-child(3) { color: var(--yellow-d); } nav a:nth-child(4) { color: var(--red); }
+nav a.on { background: color-mix(in srgb, currentColor 12%, #fff); border-color: color-mix(in srgb, currentColor 45%, #fff); }
+/* vakkop en padknoppen: de vier kleuren om de beurt */
+.unit.c0 { --u: var(--blue); --ud: var(--blue-d); } .unit.c1 { --u: var(--green); --ud: var(--green-d); } .unit.c2 { --u: var(--yellow); --ud: var(--yellow-d); } .unit.c3 { --u: var(--red); --ud: var(--red-d); }
+.node.k0, .node.k0.cur.todo, .path .node.k0.day { --c: var(--blue); --cd: var(--blue-d); }
+.node.k1, .node.k1.cur.todo { --c: var(--green); --cd: var(--green-d); }
+.node.k2, .node.k2.cur.todo { --c: var(--yellow); --cd: var(--yellow-d); }
+.node.k3, .node.k3.cur.todo { --c: var(--red); --cd: var(--red-d); }
+.node.todo:not(.cur) { --c: #e5e9e7; --cd: #c3ccc7; }
+/* les: elke vraag krijgt de kleur van het karakter dat hem stelt; goed blijft groen en fout blijft rood */
+.lesson { --a: var(--blue); --ad: var(--blue-d); --as: var(--blue-soft); --at: #fff; }
+.lesson.t-tri { --a: var(--green); --ad: var(--green-d); --as: var(--green-soft); }
+.lesson.t-rect { --a: var(--yellow); --ad: var(--yellow-d); --as: var(--yellow-soft); --at: #3d2c00; }
+.lesson.t-sq { --a: var(--red); --ad: var(--red-d); --as: var(--red-soft); }
+.lesson .ltop .bar .fill, .lesson .ltop .bar.hot .fill { background: var(--a); }
+.lesson .ltop .pill { color: var(--ad); } .lesson .ltop .pill svg { fill: var(--a); }
+.lesson .kicker.new { color: var(--ad); } .lesson .kicker.new i { background: var(--a); color: var(--at); }
+.lesson .opts button.sel { background: var(--as); border-color: var(--a); box-shadow: 0 2px 0 var(--a); color: var(--ad); }
+.lesson.t-rect .opts button.sel { color: #7a5600; }
+.lesson .lbar:not(.good):not(.bad) button.primary:not(:disabled) { background: var(--a); border-color: var(--a); box-shadow: 0 4px 0 var(--ad); color: var(--at); }
+.lesson input:focus, .lesson textarea:focus { border-color: var(--a); box-shadow: 0 0 0 4px var(--as); }
+.lesson .q u { border-color: var(--a); }
+/* eindscherm: drie tegels in drie kleuren, knop in de vierde */
+.tcard.b { background: var(--blue); } .tcard.g { background: var(--green); } .tcard.d { background: var(--yellow); }
+.tcard.d b { color: var(--yellow-d); }
+.hero.won button.blue { background: var(--red); border-color: var(--red); box-shadow: 0 4px 0 var(--red-d); }
+.hero.won { background: none; }
+.week .on i { background: var(--green); } .week .now small { color: var(--red); }
+.seg button.on { color: var(--ink); }

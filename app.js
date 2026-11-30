@@ -240,11 +240,11 @@ const CAST = ['blob', 'tri', 'rect', 'sq'];
 function pip(mood = 'idle', kind = 'blob') {
   const K = KINDS[kind] || KINDS.blob, { cy, r, xs } = K;
   const eye = (x, s) => `<g class="eye ${s}"><circle class="white" cx="${x}" cy="${cy}" r="${r}"/><g class="pupil"><circle cx="${x + K.dx}" cy="${cy + 1}" r="${r * K.pk}"/></g></g>${K.round ? `<circle class="lidt ${s}" cx="${x}" cy="${cy - 2 * r - 5}" r="${r + 5}"/>` : `<rect class="lidt ${s}" x="${x - r - 9}" y="${cy - r - 44}" width="${2 * r + 18}" height="44"/>`}<circle class="lidb ${s}" cx="${x}" cy="${cy + 2 * r + 5}" r="${r + 4.5}"/>`;
-  return `<svg class="pip ${mood} ${kind}" viewBox="0 0 100 112" aria-hidden="true">
-    <clipPath id="pc-${kind}"><path d="${K.d}"/></clipPath>
-    <ellipse class="shadow" cx="50" cy="106" rx="${K.sh}" ry="4.5"/>
-    <g class="body"><path class="shape" d="${K.d}"/><g clip-path="url(#pc-${kind})"><g class="eyes">${eye(xs[0], 'l')}${eye(xs[1], 'r')}</g><rect class="lo" x="0" y="0" width="100" height="112" style="fill:url(#pg-lo)"/></g><path class="tear" d="M${xs[0] - 2} ${cy + r - 2} q5 8 0 12 q-5 -4 0 -12z"/></g>
-    <g class="spark"><path d="M8 24 q1 6 7 7 q-6 1 -7 7 q-1 -6 -7 -7 q6 -1 7 -7z"/><path d="M92 12 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z"/><path d="M96 50 q.7 3.5 4 4 q-3.3 .5 -4 4 q-.7 -3.5 -4 -4 q3.3 -.5 4 -4z"/></g></svg>`;
+  // Twee lagen: het lijf is een eigen SVG, zodat rek en sprongen door de grafische kaart gaan en niet elke keer opnieuw getekend worden.
+  return `<span class="pip ${mood} ${kind}" aria-hidden="true">
+    <svg class="under" viewBox="0 0 100 112"><ellipse class="shadow" cx="50" cy="106" rx="${K.sh}" ry="4.5"/>
+      <g class="spark"><path d="M8 24 q1 6 7 7 q-6 1 -7 7 q-1 -6 -7 -7 q6 -1 7 -7z"/><path d="M92 12 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z"/><path d="M96 50 q.7 3.5 4 4 q-3.3 .5 -4 4 q-.7 -3.5 -4 -4 q3.3 -.5 4 -4z"/></g></svg>
+    <svg class="body" viewBox="0 0 100 112"><clipPath id="pc-${kind}"><path d="${K.d}"/></clipPath><path class="shape" d="${K.d}"/><g clip-path="url(#pc-${kind})"><g class="eyes">${eye(xs[0], 'l')}${eye(xs[1], 'r')}</g><rect class="lo" x="0" y="0" width="100" height="112" style="fill:url(#pg-lo)"/></g><path class="tear" d="M${xs[0] - 2} ${cy + r - 2} q5 8 0 12 q-5 -4 0 -12z"/></svg></span>`;
 }
 
 /* ---------- geluid ---------- */
@@ -445,7 +445,7 @@ const views = {
       const cs = S.cards.filter(x => x.deck === dk.id);
       let curFound = false, n = 0;
       const node = (cls, attrs, icon, extra = '') => { const i = n++;
-        return `<div class="prow" style="--x:${XS[i % 8]}px;--i:${Math.min(i, 9)}"><a class="node ${cls}" ${attrs}>${extra}${ICON[icon]}</a>${i % 4 === 2 ? `<div class="buddy ${i % 8 === 2 ? 'r' : 'l'}">${pip('wave', CAST[(cast++) % 4])}</div>` : ''}</div>`; };
+        return `<div class="prow" style="--x:${XS[i % 8]}px;--i:${Math.min(i, 9)}"><a class="node k${i % 4} ${cls}" ${attrs}>${extra}${ICON[icon]}</a>${i % 4 === 2 ? `<div class="buddy ${i % 8 === 2 ? 'r' : 'l'}">${pip('wave', CAST[(cast++) % 4])}</div>` : ''}</div>`; };
       const first = di ? '' : node(todo ? 'day' : 'todo', 'data-act="today" aria-label="Vandaag"', todo ? 'skip' : 'check', todo ? (bubbled = true, '<i class="go">Vandaag</i>') : '');
       const nodes = dk.topics.map(tp => {
         const tc = cs.filter(x => x.topic === tp.id); if (!tc.length) return '';
@@ -456,7 +456,7 @@ const views = {
         return node(state + (isCur ? ' cur' : ''), `data-act="sheet" data-id="${tp.id}" aria-label="${esc(tp.name)}"`, state === 'done' ? 'check' : 'star', extra);
       }).join('');
       const exam = dk.exam && dk.exam >= t ? ` · ${dk.exam === t ? 'toets vandaag' : dk.exam - t === 1 ? 'toets morgen' : `toets over ${dk.exam - t} dagen`}` : '';
-      return `<a class="unit c${di % 2}" data-go="deck" data-id="${dk.id}"><span class="grow"><small>Vak ${di + 1}${exam}</small><b>${esc(dk.title)}</b></span><span class="unitbtn" aria-label="Open vak"><svg viewBox="0 0 24 24"><path d="M7 4h11v16H7zM10.5 9h4M10.5 12.5h4M10.5 16h4M4.5 8h2M4.5 12h2M4.5 16h2"/></svg></span></a><div class="path c${di % 2}">${first}${nodes}</div>`;
+      return `<a class="unit c${di % 4}" data-go="deck" data-id="${dk.id}"><span class="grow"><small>Vak ${di + 1}${exam}</small><b>${esc(dk.title)}</b></span><span class="unitbtn" aria-label="Open vak"><svg viewBox="0 0 24 24"><path d="M7 4h11v16H7zM10.5 9h4M10.5 12.5h4M10.5 16h4M4.5 8h2M4.5 12h2M4.5 16h2"/></svg></span></a><div class="path">${first}${nodes}</div>`;
     }).join('');
   },
 
@@ -505,7 +505,7 @@ const views = {
         ${good ? '' : `<small class="cap">Het juiste antwoord</small><p><b>${esc(c.type === 'mc' ? c.options[c.correct] : c.a)}</b></p>`}${c.explain ? `<small class="cap">Waarom?</small><p>${esc(c.explain)}</p>` : ''}`;
       bar += `<button class="${good === false ? 'red' : 'primary'} big" data-act="next">${good === false ? 'Begrepen' : 'Verder'}</button>${c.type === 'cloze' && !cur.ok ? '<button class="ghost" style="width:100%" data-act="grade" data-g="3">Ik had het toch goed</button>' : ''}`;
     }
-    return `<div class="lesson">${top}<div class="lbody">${head}${body}</div>${ask && sess.cheer ? `<div class="cheer">🔥 ${esc(sess.cheer)}</div>` : ''}<div class="lbar ${good === true ? 'good' : good === false ? 'bad' : ''}">${bar}</div></div>`;
+    return `<div class="lesson t-${CAST[sess.pos % 4]}">${top}<div class="lbody">${head}${body}</div>${ask && sess.cheer ? `<div class="cheer">🔥 ${esc(sess.cheer)}</div>` : ''}<div class="lbar ${good === true ? 'good' : good === false ? 'bad' : ''}">${bar}</div></div>`;
   },
 
   done() {
@@ -603,6 +603,9 @@ const SCIENCE = [
   { t: '8. Spelvorm helpt, met mate', d: 'Een meta-analyse vond kleine positieve effecten van spelelementen op leerresultaat (g = 0,49) en motivatie (g = 0,36). Latere meta-analyses lopen uiteen van 0,26 tot 0,82, dus het hangt sterk af van hoe het is gemaakt.', h: 'Xp krijg je voor de poging, niet voor snelheid, en extra als je iets na een lange pauze nog wist. Een reeks met beschermers houdt je dagelijks bezig zonder dat één gemiste dag alles wist.', l: [['Sailer & Homner 2020', 'https://link.springer.com/article/10.1007/s10648-019-09498-w']] },
 ];
 
+// Poppetjes buiten beeld staan stil; dat scheelt de telefoon veel werk op het lange leerpad.
+const pipWatch = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('zz', !e.isIntersecting)), { rootMargin: '80px' }) : null;
+function watchPips() { if (!pipWatch) return; pipWatch.disconnect(); document.querySelectorAll('.buddy .pip').forEach(p => pipWatch.observe(p)); }
 let lastKeys = {};
 function render() {
   const app = $('#app');
@@ -624,7 +627,8 @@ function render() {
   { const st = streak(), xp = S.days[today()]?.xp || 0;
     $('#hud').innerHTML = `<span class="lv" title="Level">${ICON.star}${level(S.xp)}</span><span class="fl${st ? '' : ' off'}" title="Dagen reeks">${ICON.flame}${st}</span><span class="xp" title="Xp vandaag, doel ${S.settings.goal}">${ICON.bolt}${xp}</span><span class="fr${S.freezes ? '' : ' off'}" title="Reeksbeschermers">${ICON.shield}${S.freezes || 0}</span>`; }
   document.body.classList.toggle('focus', ['session', 'done', 'boss'].includes(view.name));
-  document.body.classList.toggle('testing', view.name === 'session'); // in de les kun je de pagina niet wegvegen
+  document.body.classList.toggle('testing', view.name === 'session');
+  watchPips(); // in de les kun je de pagina niet wegvegen
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.go === view.name));
   const ans = $('#ans') || $('#bosstext'); if (ans) ans.focus();
 }
@@ -666,7 +670,7 @@ const acts = {
 };
 document.addEventListener('click', e => {
   const bud = e.target.closest('.buddy'); // tik op een poppetje: het springt op
-  if (bud) { const sv = bud.querySelector('svg'), tri = ' ' + CAST.find(k => sv.classList.contains(k)); sv.setAttribute('class', 'pip happy' + tri); sfx('pick'); clearTimeout(bud.t); bud.t = setTimeout(() => sv.setAttribute('class', 'pip idle' + tri), 2600); return; }
+  if (bud) { const sv = bud.querySelector('.pip'), tri = ' ' + CAST.find(k => sv.classList.contains(k)); sv.setAttribute('class', 'pip happy' + tri); sfx('pick'); clearTimeout(bud.t); bud.t = setTimeout(() => sv.setAttribute('class', 'pip idle' + tri), 2600); return; }
   const act = e.target.closest('[data-act]');
   if (act) return acts[act.dataset.act](act.dataset);
   if (e.target.closest('#drop')) return $('#file').click();
