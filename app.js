@@ -579,7 +579,8 @@ const views = {
       <div class="row"><span class="grow">Nieuwe kaarten per dag</span><input type="number" data-set="newPerDay" min="0" max="100" value="${s.newPerDay}"></div>
       <div class="row" style="margin-top:10px"><span class="grow">Kaarten per sessie</span><input type="number" data-set="sessionSize" min="5" max="100" value="${s.sessionSize}"></div>
       <div class="row" style="margin-top:10px"><span class="grow">Dagdoel (xp)</span><input type="number" data-set="goal" min="10" max="1000" step="10" value="${s.goal}"></div>
-      <label class="check" style="margin-top:10px"><input type="checkbox" data-set="sound" ${s.sound !== false ? 'checked' : ''}><span>Geluid<br><span class="small mute">Toontjes bij goed, fout en les klaar. Staat je iPhone op stil, dan hoor je niets.</span></span></label>
+      <label class="check" style="margin-top:10px"><input type="checkbox" data-set="dark" ${s.dark ? 'checked' : ''}><span>Donkere modus<br><span class="small mute">Donkere achtergrond, prettiger in het donker.</span></span></label>
+      <label class="check"><input type="checkbox" data-set="sound" ${s.sound !== false ? 'checked' : ''}><span>Geluid<br><span class="small mute">Toontjes bij goed, fout en les klaar. Staat je iPhone op stil, dan hoor je niets.</span></span></label>
       <label class="check"><input type="checkbox" data-set="interleave" ${s.interleave ? 'checked' : ''}><span>Onderwerpen door elkaar aanbieden<br><span class="small mute">Voelt lastiger, maar helpt je verschillen tussen onderwerpen te zien.</span></span></label></div>
     ${server ? '' : `<h2>Koppeling met Claude</h2><div class="panel">
       <p class="small mute">Met een API-sleutel kijkt Claude je uitleg bij de Eindbaas na. Je maakt een sleutel aan op console.anthropic.com en betaalt per gebruik (enkele centen per keer). De sleutel blijft alleen op dit toestel staan. Zonder sleutel vink je zelf aan welke punten je had.</p>
@@ -607,7 +608,15 @@ const SCIENCE = [
 const pipWatch = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('zz', !e.isIntersecting)), { rootMargin: '80px' }) : null;
 function watchPips() { if (!pipWatch) return; pipWatch.disconnect(); document.querySelectorAll('.buddy .pip').forEach(p => pipWatch.observe(p)); }
 let lastKeys = {};
+function applyTheme() { // donkere modus: klasse op de pagina, en onthouden voor de volgende keer openen
+  const d = !!S.settings.dark;
+  document.documentElement.classList.toggle('dark', d);
+  try { localStorage.setItem('leer-dark', d ? '1' : ''); } catch { /* geen opslag */ }
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', d ? '#101418' : '#ffffff');
+  document.querySelector('meta[name=color-scheme]')?.setAttribute('content', d ? 'dark' : 'light');
+}
 function render() {
+  applyTheme();
   const app = $('#app');
   app.innerHTML = views[view.name]();
   // animaties alleen afspelen als er echt iets nieuws in beeld komt, niet bij elke hertekening
