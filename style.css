@@ -680,3 +680,65 @@ button.big { font-size: 14px; letter-spacing: .05em; }
 .opts button { font-size: 14.5px; } .node .go { font-size: 12px; }
 .lbar .fb { font-size: 19px; } .tcard b { font-size: 18px; } .tcard small { font-size: 9px; letter-spacing: .03em; }
 .seg button { font-size: 12.5px; } .kicker { font-size: 11.5px; } .cap { font-size: 11px; }
+
+/* ================= subtiele schaduw en glans op de poppetjes ================= */
+.pip .hi, .pip .lo { pointer-events: none; }
+.pip .gl { fill: #fff; opacity: .85; }
+.pip .shadow { fill: rgba(16, 22, 19, .2); }
+.pip .white { filter: drop-shadow(0 1.2px 0 rgba(0, 20, 80, .22)); }
+.buddy { pointer-events: auto; cursor: pointer; }
+
+/* ================= micro-animaties ================= */
+/* kop: vlam flakkert, bliksem tikt af en toe, ster draait bij binnenkomst */
+.hud svg { transform-box: fill-box; }
+.hud .fl:not(.off) svg { transform-origin: 50% 95%; animation: m-flick 1.7s ease-in-out infinite; }
+@keyframes m-flick { 0%, 100% { transform: scale(1) rotate(0); } 25% { transform: scale(1.06, .95) rotate(-3deg); } 50% { transform: scale(.96, 1.08) rotate(2deg); } 75% { transform: scale(1.04, .97) rotate(-1deg); } }
+.hud .xp svg { transform-origin: center; animation: m-zap 5s ease-in-out infinite; }
+@keyframes m-zap { 0%, 86%, 100% { transform: none; } 90% { transform: scale(1.25) rotate(-10deg); } 94% { transform: scale(.95) rotate(6deg); } }
+.enter ~ * .hud, .hud span { transition: transform .2s var(--out); } .hud span:active { transform: scale(.9); }
+/* tabbalk en knoppen: indrukken */
+nav a:active svg { transform: scale(.82); } nav a svg { transition: transform .18s var(--out); }
+.ltop button.round { transition: transform .2s var(--out); } .ltop button.round:active { transform: rotate(90deg) scale(.8); }
+.opts button:active:not(:disabled) { transform: translateY(2px) scale(.985); box-shadow: none; }
+.unitbtn svg { transition: transform .25s var(--out); } .unit:active .unitbtn svg { transform: scale(.85) rotate(-8deg); }
+/* pad: vinkjes tekenen zichzelf, de ster van nu ademt, de glans op de knop glimt, de pijltjes van vandaag duwen */
+.enter .node svg.line path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: m-draw .5s calc(var(--i, 0) * 55ms + .45s) var(--out) forwards; }
+@keyframes m-draw { to { stroke-dashoffset: 0; } }
+.node.cur svg { transform-box: fill-box; transform-origin: center; animation: m-star 2.6s ease-in-out infinite; }
+@keyframes m-star { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.14) rotate(8deg); } }
+.node.day svg { animation: m-nudge 1.3s ease-in-out infinite; } @keyframes m-nudge { 50% { transform: translateX(4px); } }
+.node::before { animation: m-glint 4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * .35s); }
+@keyframes m-glint { 0%, 70%, 100% { opacity: 1; } 82% { opacity: .2; transform: rotate(-24deg) translate(8px, 4px); } }
+.node:hover { transform: translateY(-2px); }
+/* les: glans loopt over de voortgang, label draait in, knop meldt zich als je kunt controleren */
+.ltop .bar .fill { overflow: hidden; }
+.ltop .bar .fill::before { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .5), transparent); animation: m-sweep 2.4s ease-in-out infinite; }
+@keyframes m-sweep { 0%, 40% { left: -40%; } 100% { left: 110%; } }
+.enter .kicker i { animation: m-spin .7s var(--spring, ease-out) both; } @keyframes m-spin { from { transform: rotate(-180deg) scale(0); } }
+.enter .how { animation: fadeup .3s .05s both; }
+.lbar button.big.primary:not(:disabled), .sheet button.big.primary { position: relative; overflow: hidden; }
+.lbar button.big.primary:not(:disabled) { animation: m-ready .45s var(--spring, ease-out); }
+@keyframes m-ready { from { transform: scale(.94); } }
+button.big.primary:not(:disabled)::after, button.big.blue::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .32), transparent); animation: m-shine 3.6s ease-in-out infinite; pointer-events: none; }
+button.big.blue { position: relative; overflow: hidden; }
+@keyframes m-shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+.opts button.sel { transform-origin: center; }
+.reveal .opts .right { animation: m-right .6s var(--spring, ease-out); } @keyframes m-right { 0% { transform: scale(.96); } 100% { transform: none; } }
+.reveal .cap { animation: fadeup .3s .2s both; } .reveal .lbar p { animation: fadeup .3s .26s both; } .reveal .lbar button { animation: fadeup .3s .32s both; }
+.pill.bump svg { animation: m-zap-once .5s var(--spring, ease-out); } @keyframes m-zap-once { from { transform: scale(1.6) rotate(-14deg); } }
+/* invoer, vinkjes, keuzeschakelaar, blad */
+input, textarea { transition: border-color .15s, box-shadow .2s var(--out); }
+input:focus, textarea:focus { box-shadow: 0 0 0 4px var(--blue-soft); }
+label.check:has(input:checked) { animation: pop .3s var(--spring, ease-out); }
+input[type=checkbox] { transition: transform .2s var(--spring, ease-out); } input[type=checkbox]:checked { transform: scale(1.12); }
+.seg button { transition: background .2s, color .2s, transform .12s var(--out); } .seg button:active { transform: scale(.95); } .seg button.on { animation: pop .3s var(--spring, ease-out); }
+#sheet.still .seg button.on { animation: pop .3s var(--spring, ease-out); }
+.sheet::before { animation: m-handle .5s .15s var(--spring, ease-out) both; } @keyframes m-handle { from { width: 12px; opacity: 0; } }
+/* vraag-tab en overige lijsten */
+.enter .tips button { animation: fadeup .35s both; } .enter .tips button:nth-child(2) { animation-delay: .07s; } .enter .tips button:nth-child(3) { animation-delay: .14s; }
+.chatbar button.round { transition: transform .15s var(--out); } .chatbar button.round:active { transform: scale(.85) rotate(-12deg); }
+.panel { transition: transform .15s var(--out); } details[open] .cardlist div { animation: fadeup .25s both; }
+.week .now i { animation: m-star 2.4s ease-in-out infinite; }
+.flame span { animation: m-flick 1.7s ease-in-out .8s infinite; }
+@media (prefers-reduced-motion: reduce) { .hud svg, .node svg, .node::before, button::after, .ltop .bar .fill::before { animation: none !important; } }
+button.big.primary, button.big.blue { position: relative; overflow: hidden; }
