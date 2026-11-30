@@ -554,13 +554,13 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 .pip .spark path:nth-child(1) { fill: var(--green); }
 /* lachen: de onderste oogleden komen omhoog, de pupillen gaan mee */
 .pip.happy .lidb, .pip.party .lidb { animation: lid-smile .5s .12s var(--spring, ease-out) both; }
-@keyframes lid-smile { to { transform: translateY(-19px); } }
+@keyframes lid-smile { to { transform: translateY(var(--up, -19px)); } }
 .pip.happy .pupil, .pip.party .pupil { animation: pupil-up .3s .1s both; }
 @keyframes pupil-up { to { transform: translate(-1px, -5px) scale(1.08); } }
 .pip.happy .pupil, .pip.party .pupil { transform-box: fill-box; transform-origin: center; }
 /* fout: bovenste oogleden zakken schuin, blik naar beneden */
 .pip.sad .lidt.l { animation: lid-sad-l .45s .1s var(--out) both; } .pip.sad .lidt.r { animation: lid-sad-r .45s .1s var(--out) both; }
-@keyframes lid-sad-l { to { transform: translateY(15px) rotate(-17deg); } } @keyframes lid-sad-r { to { transform: translateY(15px) rotate(17deg); } }
+@keyframes lid-sad-l { to { transform: translateY(var(--dn, 15px)) rotate(-17deg); } } @keyframes lid-sad-r { to { transform: translateY(var(--dn, 15px)) rotate(17deg); } }
 .pip.sad .pupil { animation: none; transform: translate(-1px, 5px); }
 .pip.sad .eye { animation: none; }
 /* nadenken: blik omhoog, één oog half dicht */
@@ -574,3 +574,10 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 @keyframes pip-wink { 0%, 12%, 100% { transform: scaleY(1); } 4%, 8% { transform: scaleY(.1); } }
 /* rust: af en toe rondkijken met grotere uitslag, passend bij de grote ogen */
 @keyframes pip-look { 0%, 28%, 100% { transform: translate(0, 0); } 38%, 52% { transform: translate(4px, -1px); } 62%, 78% { transform: translate(-5px, 2px); } }
+
+/* het maatje: groene driehoek, zelfde ogen in het klein */
+.pip.tri { --up: -15px; --dn: 8px; }
+.pip.tri .shape, .pip.tri .lidt, .pip.tri .lidb { fill: var(--green); }
+.pip.tri .body { transform-origin: center bottom; }
+.pip.tri.think .lidt.l { transform: translateY(7px); }
+.pip.tri .spark path:nth-child(1) { fill: var(--blue); }

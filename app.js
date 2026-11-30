@@ -228,13 +228,15 @@ function grade(g) {
 
 /* ---------- Pip, het karakter ---------- */
 // Eigen figuurtje, getekend in SVG en bewogen met CSS. Houdingen: idle, think, happy, sad, wave, party.
-function pip(mood = 'idle') {
-  // Plat figuurtje zonder armen of mond: alle expressie zit in de ogen (pupillen en oogleden) en in hoe het lijf beweegt.
-  const eye = (x, s) => `<g class="eye ${s}"><circle class="white" cx="${x}" cy="54" r="16.5"/><circle class="pupil" cx="${x + 2}" cy="55" r="8.5"/></g><rect class="lidt ${s}" x="${x - 26}" y="-6" width="52" height="43"/><circle class="lidb ${s}" cx="${x}" cy="92" r="21"/>`;
-  return `<svg class="pip ${mood}" viewBox="0 0 100 112" aria-hidden="true">
-    <ellipse class="shadow" cx="50" cy="106" rx="27" ry="4.500"/>
-    <g class="body"><path class="shape" d="M50 20 C78 20 88 32 88 58 C88 86 76 98 50 98 C24 98 12 86 12 58 C12 32 22 20 50 20z"/><g clip-path="url(#pg-clip)">${eye(34, 'l')}${eye(66, 'r')}</g></g>
-    <g class="spark"><path d="M8 24 q1 6 7 7 q-6 1 -7 7 q-1 -6 -7 -7 q6 -1 7 -7z"/><path d="M92 12 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z"/><path d="M96 50 q.700 3.500 4 4 q-3.300 .500 -4 4 q-.700 -3.500 -4 -4 q3.300 -.500 4 -4z"/></g></svg>`;
+function pip(mood = 'idle', kind = 'blob') {
+  // Platte figuurtjes zonder armen of mond: alle expressie zit in de ogen (pupillen en oogleden) en in hoe het lijf beweegt.
+  // 'blob' is Pip (blauw), 'tri' is zijn maatje (groene driehoek).
+  const tri = kind === 'tri', cy = tri ? 71 : 54, r = tri ? 12.5 : 16.5, xs = tri ? [37, 63] : [34, 66];
+  const eye = (x, s) => `<g class="eye ${s}"><circle class="white" cx="${x}" cy="${cy}" r="${r}"/><circle class="pupil" cx="${x + (tri ? -1.5 : 2)}" cy="${cy + 1}" r="${r * 0.52}"/></g><rect class="lidt ${s}" x="${x - r - 9}" y="${cy - r - 44}" width="${2 * r + 18}" height="44"/><circle class="lidb ${s}" cx="${x}" cy="${cy + 2 * r + 5}" r="${r + 4.5}"/>`;
+  return `<svg class="pip ${mood}${tri ? ' tri' : ''}" viewBox="0 0 100 112" aria-hidden="true">
+    <ellipse class="shadow" cx="50" cy="106" rx="${tri ? 34 : 27}" ry="4.5"/>
+    <g class="body"><path class="shape" d="${tri ? 'M43 23 Q50 11 57 23 L91 85 Q97 98 83 98 L17 98 Q3 98 9 85 Z' : 'M50 20 C78 20 88 32 88 58 C88 86 76 98 50 98 C24 98 12 86 12 58 C12 32 22 20 50 20z'}"/><g clip-path="url(#pg-clip${tri ? '-tri' : ''})">${eye(xs[0], 'l')}${eye(xs[1], 'r')}</g></g>
+    <g class="spark"><path d="M8 24 q1 6 7 7 q-6 1 -7 7 q-1 -6 -7 -7 q6 -1 7 -7z"/><path d="M92 12 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z"/><path d="M96 50 q.7 3.5 4 4 q-3.3 .5 -4 4 q-.7 -3.5 -4 -4 q3.3 -.5 4 -4z"/></g></svg>`;
 }
 
 /* ---------- geluid ---------- */
@@ -435,7 +437,7 @@ const views = {
       const cs = S.cards.filter(x => x.deck === dk.id);
       let curFound = false, n = 0;
       const node = (cls, attrs, icon, extra = '') => { const i = n++;
-        return `<div class="prow" style="--x:${XS[i % 8]}px;--i:${Math.min(i, 9)}"><a class="node ${cls}" ${attrs}>${extra}${ICON[icon]}</a>${i % 8 === 2 ? `<div class="buddy r">${pip(di ? 'idle' : 'wave')}</div>` : i % 8 === 6 ? `<div class="buddy l">${pip('think')}</div>` : ''}</div>`; };
+        return `<div class="prow" style="--x:${XS[i % 8]}px;--i:${Math.min(i, 9)}"><a class="node ${cls}" ${attrs}>${extra}${ICON[icon]}</a>${i % 8 === 2 ? `<div class="buddy r">${pip(di ? 'idle' : 'wave')}</div>` : i % 8 === 6 ? `<div class="buddy l">${pip('wave', 'tri')}</div>` : ''}</div>`; };
       const first = di ? '' : node(todo ? 'day' : 'todo', 'data-act="today" aria-label="Vandaag"', todo ? 'skip' : 'check', todo ? (bubbled = true, '<i class="go">Vandaag</i>') : '');
       const nodes = dk.topics.map(tp => {
         const tc = cs.filter(x => x.topic === tp.id); if (!tc.length) return '';
