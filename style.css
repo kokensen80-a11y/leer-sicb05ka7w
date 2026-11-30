@@ -956,4 +956,10 @@ html.dark .msg.bot.none { color: var(--mute); }
 html.dark .q u { border-color: var(--a, #8fb0ff); }
 html.dark input, html.dark textarea, html.dark select { color: var(--ink); }
 html.dark kbd { border-color: var(--line); }
-html, body, header, nav, .panel, button, .bubble, .sheet { transition: background-color .25s, border-color .25s, color .25s; }
+html.theming, html.theming body, html.theming header, html.theming nav, html.theming .panel, html.theming button, html.theming .bubble { transition: background-color .25s, border-color .25s, color .25s; }
+
+/* antwoord kiezen reageert direct: geen kleurovergang, alleen een kort veertje */
+.opts button, .lesson .opts button { transition: transform .06s; }
+.opts button.sel, .lesson .opts button.sel { animation: pop .16s ease-out; }
+.lbar button.big.primary:not(:disabled) { animation: none; }
+.lbar button { transition: transform .06s, box-shadow .06s; }

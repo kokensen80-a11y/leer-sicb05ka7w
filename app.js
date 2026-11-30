@@ -633,7 +633,9 @@ function watchPips() { if (!pipWatch) return; pipWatch.disconnect(); document.qu
 let lastKeys = {};
 function applyTheme() { // donkere modus: klasse op de pagina, en onthouden voor de volgende keer openen
   const d = !!S.settings.dark;
-  document.documentElement.classList.toggle('dark', d);
+  const el = document.documentElement;
+  if (el.classList.contains('dark') !== d) { el.classList.add('theming'); setTimeout(() => el.classList.remove('theming'), 350); }
+  el.classList.toggle('dark', d);
   try { localStorage.setItem('leer-dark', d ? '1' : ''); } catch { /* geen opslag */ }
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', d ? '#101418' : '#ffffff');
   document.querySelector('meta[name=color-scheme]')?.setAttribute('content', d ? 'dark' : 'light');
@@ -700,7 +702,14 @@ const acts = {
   export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = `leer-app-${dateStr(today())}.json`; a.click(); },
   restore: () => $('#restore').click(),
 };
+// Een antwoord kiezen gebeurt al bij het neerkomen van je vinger, niet pas bij het loslaten: zo voelt wisselen direct.
+let pickedAt = 0;
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-act=pick]');
+  if (b && !b.disabled) { pickedAt = Date.now(); acts.pick(b.dataset); }
+});
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-act=pick]') && Date.now() - pickedAt < 700) return; // al afgehandeld bij het neerkomen
   const bud = e.target.closest('.buddy'); // tik op een poppetje: het springt op
   if (bud) { const sv = bud.querySelector('.pip'), tri = ' ' + CAST.find(k => sv.classList.contains(k)); sv.setAttribute('class', 'pip happy' + tri); sfx('boing'); clearTimeout(bud.t); bud.t = setTimeout(() => sv.setAttribute('class', 'pip idle' + tri), 2600); return; }
   const act = e.target.closest('[data-act]');
