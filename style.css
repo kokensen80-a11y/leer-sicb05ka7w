@@ -640,3 +640,34 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 .stage .mate .pip { position: static; width: 100%; margin: 0; } .stage .mate .pip .shadow { display: block; }
 .pip.tri.wave .body { animation-delay: .25s, 2.45s; }
 .pip.tri.idle .body, .pip.tri.idle .pupil, .pip.tri.idle .eye, .pip.tri.idle .shadow { animation-delay: -1.7s; }
+
+/* ================= karakters: blauw is slim en arrogant, groen is onnozel ================= */
+/* blauw: rechte oogleden half dicht, blik opzij, af en toe met de ogen rollen; beweegt beheerst */
+.pip:not(.tri) .lidt { transform: translateY(9px); }
+.pip:not(.tri) .pupil { animation: k-smug 7s infinite cubic-bezier(.8, 0, .2, 1); }
+@keyframes k-smug { 0%, 30%, 70%, 100% { transform: translate(-5px, 1px); } 34%, 50% { transform: translate(5px, 1px); } 55% { transform: translate(4px, -4px); } 60% { transform: translate(0, -6px); } 65% { transform: translate(-4px, -4px); } }
+.pip:not(.tri) .eye { animation: k-blink-slow 7s infinite; }
+@keyframes k-blink-slow { 0%, 76%, 84%, 100% { transform: scaleY(1); } 80% { transform: scaleY(.06); } }
+.pip.idle:not(.tri) .body { animation: k-aloof 7s infinite; }
+@keyframes k-aloof { 0%, 30%, 100% { transform: none; } 12% { transform: scale(1.025, .975); } 38%, 50% { transform: rotate(4deg) translateX(2px); } 56%, 66% { transform: rotate(-3deg) scale(.98, 1.04) translateY(-1px); } 74% { transform: none; } }
+.pip.idle:not(.tri) .shadow { animation: none; }
+.pip.think:not(.tri) .lidt.l { animation: k-brow 4.400s infinite cubic-bezier(.7, 0, .2, 1); } .pip.think:not(.tri) .lidt.r { animation: k-brow 4.400s -2.200s infinite cubic-bezier(.7, 0, .2, 1); }
+@keyframes k-brow { 0%, 50%, 100% { transform: translateY(9px); } 14%, 44% { transform: translateY(-1px); } }
+.pip.happy:not(.tri) .lidt, .pip.party:not(.tri) .lidt { transform: translateY(6px); }
+.pip.happy:not(.tri) .body { animation: k-smugjoy 1.200s both, k-idle 6s 3s infinite; }
+@keyframes k-smugjoy { 0% { transform: none; } 14% { transform: scale(1.14, .84); } 36% { transform: translateY(-14px) scale(.93, 1.1) rotate(5deg); } 58% { transform: translateY(0) scale(1.12, .88) rotate(5deg); } 72% { transform: rotate(7deg) scale(.98, 1.03); } 100% { transform: rotate(4deg); } }
+.pip.happy:not(.tri) .eyes { animation: none; } .pip.happy:not(.tri) .pupil { animation: k-told-you 1.200s both; }
+@keyframes k-told-you { 0% { transform: none; } 40%, 100% { transform: translate(5px, -3px); } }
+.pip.happy:not(.tri) .lidb { animation: lid-smile-s .45s .5s var(--spring, ease-out) both; } @keyframes lid-smile-s { to { transform: translateY(-13px); } }
+.pip.happy:not(.tri) .shadow { animation: none; }
+/* groen: ronde, slome oogleden, pupillen die elk hun eigen kant op dwalen, wiebelig lijf */
+.pip.tri .lidt { transform: translateY(5px); }
+.pip.tri .eye.l .pupil { animation: k-derp-l 5s infinite ease-in-out; } .pip.tri .eye.r .pupil { animation: k-derp-r 7s infinite ease-in-out; }
+@keyframes k-derp-l { 0%, 100% { transform: translate(3px, -3px); } 30% { transform: translate(-3px, 2px); } 55% { transform: translate(4px, 3px); } 80% { transform: translate(0, -4px); } }
+@keyframes k-derp-r { 0%, 100% { transform: translate(-4px, 3px); } 25% { transform: translate(3px, -3px); } 50% { transform: translate(-2px, -4px); } 75% { transform: translate(4px, 2px); } }
+.pip.tri .eye.l { animation: k-blink 6s infinite; } .pip.tri .eye.r { animation: k-blink 6s .35s infinite; }
+.pip.tri.idle .body, .pip.tri.think .body { animation: k-doof 5s infinite ease-in-out; }
+@keyframes k-doof { 0%, 100% { transform: rotate(-5deg); } 25% { transform: rotate(4deg) scale(1.04, .96); } 50% { transform: rotate(7deg); } 62% { transform: rotate(7deg) translateY(-7px) scale(.95, 1.06); } 74% { transform: rotate(2deg) scale(1.08, .92); } 86% { transform: rotate(-6deg) scale(.98, 1.02); } }
+.pip.tri.think .lidt { animation: none; }
+.pip.tri.happy .eye .pupil { animation: k-wow 1.300s both; } .pip.tri.sad .eye .pupil { animation: k-gasp-pupil 1.400s both; }
+.pip.tri.sad .lidt { animation: lid-sad-l .5s .7s var(--out) both; }

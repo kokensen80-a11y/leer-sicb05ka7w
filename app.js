@@ -232,7 +232,7 @@ function pip(mood = 'idle', kind = 'blob') {
   // Platte figuurtjes zonder armen of mond: alle expressie zit in de ogen (pupillen en oogleden) en in hoe het lijf beweegt.
   // 'blob' is Pip (blauw), 'tri' is zijn maatje (groene driehoek).
   const tri = kind === 'tri', cy = tri ? 71 : 54, r = tri ? 12.5 : 16.5, xs = tri ? [37, 63] : [34, 66];
-  const eye = (x, s) => `<g class="eye ${s}"><circle class="white" cx="${x}" cy="${cy}" r="${r}"/><circle class="pupil" cx="${x + (tri ? -1.5 : 2)}" cy="${cy + 1}" r="${r * 0.52}"/></g><rect class="lidt ${s}" x="${x - r - 9}" y="${cy - r - 44}" width="${2 * r + 18}" height="44"/><circle class="lidb ${s}" cx="${x}" cy="${cy + 2 * r + 5}" r="${r + 4.5}"/>`;
+  const eye = (x, s) => `<g class="eye ${s}"><circle class="white" cx="${x}" cy="${cy}" r="${r}"/><circle class="pupil" cx="${x + (tri ? -1.5 : 2)}" cy="${cy + 1}" r="${r * 0.52}"/></g>${tri ? `<circle class="lidt ${s}" cx="${x}" cy="${cy - 2 * r - 5}" r="${r + 5}"/>` : `<rect class="lidt ${s}" x="${x - r - 9}" y="${cy - r - 44}" width="${2 * r + 18}" height="44"/>`}<circle class="lidb ${s}" cx="${x}" cy="${cy + 2 * r + 5}" r="${r + 4.5}"/>`;
   return `<svg class="pip ${mood}${tri ? ' tri' : ''}" viewBox="0 0 100 112" aria-hidden="true">
     <ellipse class="shadow" cx="50" cy="106" rx="${tri ? 34 : 27}" ry="4.5"/>
     <g class="body"><path class="shape" d="${tri ? 'M43 23 Q50 11 57 23 L91 85 Q97 98 83 98 L17 98 Q3 98 9 85 Z' : 'M50 20 C78 20 88 32 88 58 C88 86 76 98 50 98 C24 98 12 86 12 58 C12 32 22 20 50 20z'}"/><g clip-path="url(#pg-clip${tri ? '-tri' : ''})"><g class="eyes">${eye(xs[0], 'l')}${eye(xs[1], 'r')}</g></g><path class="tear" d="M${xs[0] - 2} ${cy + r - 2} q5 8 0 12 q-5 -4 0 -12z"/></g>
