@@ -108,11 +108,30 @@ function addXp(n) {
 }
 
 /* ---------- sessies ---------- */
+// Aantal nieuwe kaarten per dag: de instelling, bijgestuurd door je antwoord op "Hoe was deze les?"
+const newLimit = () => clamp(S.settings.newPerDay + 2 * (S.pace || 0), 2, 40);
+const shaky = c => c.lapses > 0 && c.reps > 0 && c.s < 7; // eerder fout gehad en nog niet stevig
+function weakTopics() { // onderwerpen waar je relatief veel fouten maakt
+  const stat = {};
+  for (const c of S.cards) if (c.reps) { const x = stat[c.topic] ||= { reps: 0, wrong: 0 }; x.reps += c.reps; x.wrong += c.lapses; }
+  return new Set(Object.keys(stat).filter(k => stat[k].reps >= 5 && stat[k].wrong / stat[k].reps >= 0.4));
+}
+function plan(deckId, topicId) {
+  const t = today(), pool = S.cards.filter(c => (!deckId || c.deck === deckId) && (!topicId || c.topic === topicId));
+  // 1. wat je eerder fout had komt vooraan
+  const due = pool.filter(c => c.reps && c.due <= t).sort((a, b) => shaky(b) - shaky(a) || a.due - b.due);
+  // 2. zwakke onderwerpen krijgen extra, vervroegde herhaling
+  const weak = weakTopics();
+  const focus = pool.filter(c => c.reps && c.due > t && c.last < t && weak.has(c.topic)).sort((a, b) => retr(t - a.last, a.s) - retr(t - b.last, b.s)).slice(0, 4);
+  // 3. ging de vorige les slecht, dan eerst minder nieuwe stof
+  const struggled = !!S.last && S.last.acc < 0.6 && S.last.day >= t - 2;
+  let room = topicId ? newLimit() : Math.max(0, newLimit() - (S.days[t]?.new || 0));
+  if (struggled) room = Math.ceil(room / 2);
+  return { pool, due, focus, fresh: pool.filter(c => !c.reps).slice(0, room), struggled, weak };
+}
 function counts(deckId) {
-  const t = today(), pool = S.cards.filter(c => !deckId || c.deck === deckId);
-  const due = pool.filter(c => c.reps && c.due <= t).length;
-  const fresh = Math.min(pool.filter(c => !c.reps).length, Math.max(0, S.settings.newPerDay - (S.days[t]?.new || 0)));
-  return { due, fresh, total: pool.length, seen: pool.filter(c => c.reps).length };
+  const p = plan(deckId);
+  return { due: p.due.length, focus: p.focus.length, fresh: p.fresh.length, shaky: p.due.filter(shaky).length, struggled: p.struggled, weak: p.weak, total: p.pool.length, seen: p.pool.filter(c => c.reps).length };
 }
 function arrange(cards) { // interleaving: nooit twee keer hetzelfde onderwerp achter elkaar als het kan
   const pool = shuffle(cards.slice());
@@ -125,21 +144,37 @@ function arrange(cards) { // interleaving: nooit twee keer hetzelfde onderwerp a
   return out;
 }
 function startSession(deckId, extra, topicId) {
-  const t = today(), size = S.settings.sessionSize, pool = S.cards.filter(c => (!deckId || c.deck === deckId) && (!topicId || c.topic === topicId));
-  if (topicId && !pool.some(c => !c.reps || c.due <= t)) extra = true; // niets te doen in dit onderwerp → zwakste kaarten oefenen
+  const t = today(), size = S.settings.sessionSize, p = plan(deckId, topicId);
+  if (topicId && !p.pool.some(c => !c.reps || c.due <= t)) extra = true; // niets te doen in dit onderwerp → zwakste kaarten oefenen
   let list;
-  if (extra) list = pool.filter(c => c.reps).sort((a, b) => retr(t - a.last, a.s) - retr(t - b.last, b.s)).slice(0, size);
+  if (extra) list = p.pool.filter(c => c.reps).sort((a, b) => retr(t - a.last, a.s) - retr(t - b.last, b.s)).slice(0, size);
   else {
-    const due = pool.filter(c => c.reps && c.due <= t).sort((a, b) => a.due - b.due).slice(0, size);
-    const room = Math.min(size - due.length, topicId ? S.settings.newPerDay : Math.max(0, S.settings.newPerDay - (S.days[t]?.new || 0)));
-    list = [...due, ...pool.filter(c => !c.reps).slice(0, room)];
+    const due = p.due.slice(0, size), focus = p.focus.slice(0, size - due.length);
+    list = [...due, ...focus, ...p.fresh.slice(0, size - due.length - focus.length)];
   }
   if (!list.length) return;
-  sess = { queue: arrange(list).map(c => c.id), pos: 0, seen: new Set(), total: list.length, done: 0, xp: 0, first: 0, firstOk: 0, lvl0: level(S.xp), deckId };
+  sess = { queue: arrange(list).map(c => c.id), pos: 0, seen: new Set(), total: list.length, done: 0, xp: 0, first: 0, firstOk: 0, lvl0: level(S.xp), deckId, snap: {}, wrong: [] };
   nextCard();
 }
+function finishSession() { // onthoud hoe de les ging, zodat de volgende zich aanpast
+  if (sess.first) S.last = { day: today(), acc: sess.firstOk / sess.first };
+  save(); go('done');
+}
+// "Hoe was deze les?": één oordeel over de hele les in plaats van een knop na elke kaart
+function rateLesson(r) {
+  if (sess.rated) return;
+  sess.rated = r;
+  const t = today(), g = { easy: 4, ok: 3, hard: 2 }[r];
+  if (g !== 3) for (const [id, sn] of Object.entries(sess.snap)) { // goed beantwoorde kaarten verder weg (makkelijk) of dichterbij (moeilijk) plannen
+    const c = cardOf(id); if (!c || sn.g !== 3) continue;
+    const n = nextInterval({ ...c, ...sn.before }, g, t);
+    Object.assign(c, { s: n.s, d: n.d, due: t + n.i });
+  }
+  S.pace = clamp((S.pace || 0) + (r === 'easy' ? 1 : r === 'hard' ? -1 : 0), -3, 3);
+  save(); render();
+}
 function nextCard() {
-  if (sess.pos >= sess.queue.length) { save(); return go('done'); }
+  if (sess.pos >= sess.queue.length) return finishSession();
   const c = cardOf(sess.queue[sess.pos]);
   if (!c) { sess.pos++; return nextCard(); }
   sess.phase = 'ask';
@@ -154,12 +189,12 @@ function reveal() {
   sess.phase = 'reveal';
   render();
 }
-function suggested(c) {
+const pointsOf = c => c.points?.length ? c.points : ['Mijn antwoord klopte met het modelantwoord'];
+function suggested(c) { // de app kijkt zelf na: goed = 3, deels = 2, fout = 1
   const cur = sess.cur;
   if (c.type !== 'open') return cur.ok ? 3 : 1;
-  if (!c.points?.length) return 3;
   const n = cur.ticks.filter(Boolean).length;
-  return n === c.points.length ? 3 : n ? 2 : 1;
+  return n === pointsOf(c).length ? 3 : n ? 2 : 1;
 }
 function grade(g) {
   const c = cardOf(sess.queue[sess.pos]), t = today();
@@ -168,6 +203,8 @@ function grade(g) {
     sess.seen.add(c.id);
     const elapsed = c.reps ? t - c.last : 0, d = day(), n = nextInterval(c, g, t);
     if (!c.reps) d.new++;
+    sess.snap[c.id] = { g, before: { s: c.s, d: c.d, last: c.last, due: c.due, reps: c.reps, lapses: c.lapses } };
+    if (g === 1) sess.wrong.push(c.id);
     Object.assign(c, { s: n.s, d: n.d, last: t, due: t + n.i, reps: c.reps + 1, lapses: c.lapses + (g === 1 ? 1 : 0) });
     d.reviews++; sess.first++;
     if (g > 1) { d.correct++; sess.firstOk++; }
@@ -269,9 +306,11 @@ const views = {
     if (!S.decks.length) return `<div class="hero"><div class="disc big cur"><span>1</span></div><h1>Nog geen stof</h1><p class="mute">Geef je stof aan Claude Code. Die maakt er vragen van en zet ze in de app; daarna verschijnt hier je leerpad.</p></div>`;
     let rev = 0, ok = 0;
     for (let i = 0; i < 30; i++) { const x = S.days[t - i]; if (x) { rev += x.reviews; ok += x.correct; } }
-    const next = Math.min(...S.cards.filter(x => x.reps).map(x => x.due)), todo = c.due + c.fresh;
+    const next = Math.min(...S.cards.filter(x => x.reps).map(x => x.due)), todo = c.due + c.fresh + c.focus;
+    const weakNames = [...c.weak].map(id => topicOf(id)?.name).filter(Boolean).slice(0, 2);
+    const adapt = [c.shaky ? `${c.shaky} kaart${c.shaky === 1 ? '' : 'en'} die je eerder fout had ${c.shaky === 1 ? 'komt' : 'komen'} eerst` : '', c.focus ? `extra herhaling van ${weakNames.join(' en ')}` : '', c.struggled ? 'minder nieuwe stof omdat de vorige les zwaar was' : ''].filter(Boolean);
     const daily = `<div class="panel today">${todo
-      ? `<b>${c.due} herhaling${c.due === 1 ? '' : 'en'} · ${c.fresh} nieuw</b><div class="mute small">Ongeveer ${Math.max(2, Math.round(Math.min(todo, S.settings.sessionSize) * 0.5))} minuten, alle onderwerpen door elkaar.</div><button class="primary big" data-act="start">Start sessie</button>`
+      ? `<b>${c.due + c.focus} herhaling${c.due + c.focus === 1 ? '' : 'en'} · ${c.fresh} nieuw</b><div class="mute small">Ongeveer ${Math.max(2, Math.round(Math.min(todo, S.settings.sessionSize) * 0.5))} minuten, alle onderwerpen door elkaar.</div>${adapt.length ? `<div class="adapt"><span class="tag new">Aangepast op je fouten</span> ${esc(adapt.join(', '))}.</div>` : ''}<button class="primary big" data-act="start">Start sessie</button>`
       : `<b>Klaar voor vandaag</b><div class="mute small">${isFinite(next) ? `Volgende herhaling ${next - t <= 1 ? 'morgen' : `over ${next - t} dagen`}.` : ''} Wachten hoort erbij: herhalen werkt het best als je het bijna vergeten bent.</div>${c.seen ? '<button class="big" data-act="extra">Extra oefenen</button>' : ''}`}</div>`;
     const paths = S.decks.map(dk => {
       const cs = S.cards.filter(x => x.deck === dk.id);
@@ -303,7 +342,7 @@ const views = {
     <p class="mute">${cs.length} kaarten · ${k.seen} gezien · ${k.due} te herhalen</p>
     <div class="panel">${masteryBar(cs)}
       <div class="btns">
-        ${k.due + k.fresh ? `<button class="primary" data-act="start" data-id="${dk.id}">Leer dit · ${k.due + k.fresh}</button>` : ''}
+        ${k.due + k.fresh + k.focus ? `<button class="primary" data-act="start" data-id="${dk.id}">Leer dit · ${k.due + k.fresh + k.focus}</button>` : ''}
         ${k.seen ? `<button data-act="extra" data-id="${dk.id}">Extra oefenen</button>` : ''}
       </div>
       <div class="field"><label for="exam">Toetsdatum</label><input type="date" id="exam" value="${dk.exam ? dateStr(dk.exam) : ''}" min="${dateStr(today())}"></div>
@@ -321,7 +360,7 @@ const views = {
   session() {
     const c = cardOf(sess.queue[sess.pos]), cur = sess.cur, repeat = sess.seen.has(c.id), t = today(), ask = sess.phase === 'ask';
     const top = `<div class="ltop"><button class="round" data-act="stop" aria-label="Stop">✕</button><div class="bar grow"><i class="fill" style="width:${sess.shown || 0}%" data-to="${100 * sess.done / sess.total}"></i></div><span class="pill${sess.gain ? ' bump' : ''}"><i>⚡</i>${sess.xp}${sess.gain ? `<b class="xpfloat">+${sess.gain}</b>` : ''}</span></div>`;
-    const tags = `<span class="tag plain">${esc(topicOf(c.topic)?.name || '')}</span> ${!c.reps && !repeat ? '<span class="tag new">Nieuw: gok gerust</span>' : repeat ? '<span class="tag new">Nog een keer</span>' : ''}`;
+    const tags = `<span class="tag plain">${esc(topicOf(c.topic)?.name || '')}</span> ${!c.reps && !repeat ? '<span class="tag new">Nieuw: gok gerust</span>' : repeat ? '<span class="tag new">Nog een keer</span>' : shaky(c) ? '<span class="tag new">Eerder fout</span>' : ''}`;
     const q = `<div class="q">${esc(c.q).replace(/_{3,}/, '<u>&nbsp;</u>')}</div>`;
     let body = '', bar = '', good = null;
     if (ask) {
@@ -332,32 +371,28 @@ const views = {
       if (c.type === 'mc') body = `<div class="opts">${cur.order.map(i => `<button disabled class="${i === c.correct ? 'right' : i === cur.picked ? 'wrong' : ''}"><span class="dot"></span>${esc(c.options[i])}</button>`).join('')}</div>`;
       if (c.type === 'cloze') body = `<div class="filled ${cur.ok ? '' : 'wrong'}">${esc(cur.typed)}</div>`;
       if (c.type === 'open') body = `${cur.typed ? `<div class="mine"><small>Jouw antwoord</small>${esc(cur.typed)}</div>` : ''}<div class="answer"><small>Modelantwoord</small>${esc(c.a)}</div>
-        ${c.points?.length && !repeat ? `<p class="small mute">Welke kernpunten had je?</p>${c.points.map((p, i) => `<label class="check"><input type="checkbox" data-tick="${i}" ${cur.ticks[i] ? 'checked' : ''}>${esc(p)}</label>`).join('')}` : ''}
+        ${`<p class="small mute">Vink aan wat in je antwoord zat. Daar kijkt de app mee na.</p>${pointsOf(c).map((p, i) => `<label class="check"><input type="checkbox" data-tick="${i}" ${cur.ticks[i] ? 'checked' : ''}>${esc(p)}</label>`).join('')}`}
         ${c.explain ? `<p class="mute">${esc(c.explain)}</p>` : ''}`;
       if (c.type !== 'open') {
         good = cur.ok;
         bar = `<b class="fb">${good ? 'Goed!' : 'Nog niet'}</b>${good ? '' : `<p>Het juiste antwoord: <b>${esc(c.type === 'mc' ? c.options[c.correct] : c.a)}</b></p>`}${c.explain ? `<p>${esc(c.explain)}</p>` : ''}`;
       }
-      const sug = suggested(c);
-      if (repeat) bar += c.type === 'open'
-        ? `<div class="grades" style="grid-template-columns:1fr 1fr"><button data-act="grade" data-g="1">Nog niet</button><button class="primary" data-act="grade" data-g="3">Nu wel</button></div>`
-        : `<button class="${good ? 'primary' : 'blue'} big" data-act="grade" data-g="${cur.ok ? 3 : 1}">Verder</button>`;
-      else if (c.type !== 'open' && !cur.ok) bar += `<button class="blue big primary-key" data-act="grade" data-g="1">Verder</button>${c.type === 'cloze' ? '<button class="ghost" style="width:100%" data-act="grade" data-g="3">Ik had het toch goed</button>' : ''}`;
-      else {
-        const names = ['', 'Opnieuw', 'Moeilijk', 'Goed', 'Makkelijk'], gs = c.type === 'open' ? [1, 2, 3, 4] : [2, 3, 4];
-        bar += `<p class="small mute" style="margin-bottom:8px">Hoe ging het? Wees eerlijk, daar plant de app op.</p><div class="grades" style="grid-template-columns:repeat(${gs.length},1fr)">${gs.map(g => `<button data-act="grade" data-g="${g}" class="${g === sug ? 'sug' : ''}">${names[g]}<span>${g === 1 ? 'zo terug' : fmtIvl(nextInterval(c, g, t).i)}</span></button>`).join('')}</div>`;
-      }
+bar += `<button class="${good === false ? 'blue' : 'primary'} big" data-act="next">Verder</button>${c.type === 'cloze' && !cur.ok ? '<button class="ghost" style="width:100%" data-act="grade" data-g="3">Ik had het toch goed</button>' : ''}`;
     }
     return `<div class="lesson">${top}<div class="lbody">${tags}${q}${body}</div><div class="lbar ${good === true ? 'good' : good === false ? 'bad' : ''}">${bar}</div></div>`;
   },
 
   done() {
-    const lvl = level(S.xp), c = counts(sess.deckId), pct = sess.first ? Math.round(100 * sess.firstOk / sess.first) : 0;
+    const lvl = level(S.xp), c = counts(sess.deckId), pct = sess.first ? Math.round(100 * sess.firstOk / sess.first) : 0, more = c.due + c.fresh + c.focus;
+    const missed = sess.wrong.map(cardOf).filter(Boolean);
+    const rated = { easy: `Genoteerd. Wat je goed had schuift verder weg en je krijgt meer nieuwe stof: ${newLimit()} nieuwe kaarten per dag.`, ok: 'Genoteerd. De planning blijft zoals hij is.', hard: `Genoteerd. Wat je goed had komt eerder terug en je krijgt minder nieuwe stof: ${newLimit()} nieuwe kaarten per dag.` }[sess.rated];
+    const shownXp = sess.counted ? sess.xp : 0; sess.counted = true;
     return `<div class="hero won"><div class="confetti">${Array.from({ length: 34 }, (_, i) => { const a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 130; return `<i style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r * 0.8 + 40)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.15 + 0.25).toFixed(2)}s;--c:var(--${['green', 'blue', 'green', 's2', 's1'][i % 5]})"></i>`; }).join('')}</div><div class="disc big done"><span>✓</span></div><h1>Sessie klaar!</h1>
-    <div class="stats"><div class="stat g"><b data-count="${sess.xp}">0</b><span>xp verdiend</span></div><div class="stat b"><b>${sess.firstOk}<small class="mute" style="font-size:18px">/${sess.first}</small></b><span>in één keer goed</span></div>
+    <div class="stats"><div class="stat g"><b data-count="${sess.xp}">${shownXp}</b><span>xp verdiend</span></div><div class="stat b"><b>${sess.firstOk}<small class="mute" style="font-size:18px">/${sess.first}</small></b><span>in één keer goed</span></div>
       <div class="stat"><b>${streak()}</b><span>dagen reeks</span></div><div class="stat"><b>${lvl}</b><span>${lvl > sess.lvl0 ? 'nieuw level!' : `level · nog ${levelStart(lvl + 1) - S.xp} xp`}</span></div></div>
-    <p class="mute">${!sess.first ? '' : pct < 60 ? 'Veel fouten is niet erg: juist moeite doen om iets op te halen maakt de herinnering sterker. De lastige kaarten komen morgen terug.' : pct > 95 ? 'Bijna alles goed. De app zet deze kaarten nu verder uit elkaar, zodat het weer moeite kost.' : 'Mooi tempo. Wat je fout had komt snel terug, de rest schuift verder weg.'}</p>
-    ${c.due + c.fresh ? `<button class="primary big" data-act="start" data-id="${sess.deckId || ''}">Nog een sessie (${c.due + c.fresh})</button>` : ''}<button class="${c.due + c.fresh ? '' : 'primary '}big" data-go="home">Naar je pad</button></div>`;
+    ${missed.length ? `<div class="panel missed"><b>${missed.length} fout, daar past de app de volgende lessen op aan</b><ul>${missed.slice(0, 5).map(m => `<li>${esc(m.q.replace(/_{3,}/, '…'))}</li>`).join('')}</ul>${missed.length > 5 ? `<div class="small mute">en nog ${missed.length - 5}</div>` : ''}<div class="small mute">Deze komen morgen als eerste terug.</div></div>` : sess.first ? '<p class="mute">Alles in één keer goed. Deze kaarten schuiven verder weg.</p>' : ''}
+    ${sess.first ? `<div class="panel ratebox"><b>Hoe was deze les?</b>${sess.rated ? `<p class="small mute" style="margin:8px 0 0">${rated}</p>` : `<div class="rate"><button data-act="rate" data-r="easy">Te makkelijk</button><button data-act="rate" data-r="ok">Precies goed</button><button data-act="rate" data-r="hard">Te moeilijk</button></div>`}</div>` : ''}
+    ${more ? `<button class="primary big" data-act="start" data-id="${sess.deckId || ''}">Nog een sessie (${more})</button>` : ''}<button class="${more ? '' : 'primary '}big" data-go="home">Naar je pad</button></div>`;
   },
 
   boss() {
@@ -404,7 +439,7 @@ const SCIENCE = [
   { t: '4. Onderwerpen door elkaar', d: 'Een meta-analyse vond een middelgroot voordeel van door elkaar oefenen (g = 0,42), vooral bij onderwerpen die op elkaar lijken. Bij losse woorden en teksten was het effect onduidelijk.', h: 'Sessies mixen onderwerpen en vakken. Omdat het niet voor alle stof bewezen helpt, kun je het uitzetten bij Instellingen.', l: [['Brunmair & Richter 2019', 'https://pubmed.ncbi.nlm.nih.gov/31556629/']] },
   { t: '5. Eerst gokken, dan leren', d: 'Een vraag proberen te beantwoorden voordat je het antwoord kent, verbetert het onthouden daarna, zelfs als je gok fout is.', h: 'Nieuwe kaarten krijg je meteen als vraag. Je eerste kennismaking met de stof is dus een poging, geen leestekst.', l: [['Kornell, Hays & Bjork 2009', 'https://pubmed.ncbi.nlm.nih.gov/19586265/'], ['Richland, Kornell & Kao 2009', 'https://pubmed.ncbi.nlm.nih.gov/19751074/']] },
   { t: '6. Uitleggen in eigen woorden', d: 'Waarom-vragen en zelf uitleggen kregen in het overzicht van Dunlosky de beoordeling "gemiddeld nut". Vrij opschrijven wat je weet is een zware vorm van jezelf testen.', h: 'Claude maakt bij je stof bewust waarom- en toepassingsvragen. Bij de Eindbaas schrijf je per onderwerp alles op wat je weet; gemiste punten komen dezelfde dag terug.', l: [['Dunlosky e.a. 2013', 'https://www.aft.org/ae/fall2013/dunlosky']] },
-  { t: '7. Je gevoel is een slechte graadmeter', d: 'In hetzelfde onderzoek van Roediger & Karpicke voelden de herlezers zich zekerder, terwijl ze minder onthielden. Soepel voelen is iets anders dan kennen.', h: 'Je beoordeelt jezelf pas nadat je een antwoord hebt gegeven, aan de hand van kernpunten die je afvinkt. De app toont hoeveel je echt onthoudt (30 dagen).', l: [['Roediger & Karpicke 2006', 'https://pubmed.ncbi.nlm.nih.gov/16507066/']] },
+  { t: '7. Je gevoel is een slechte graadmeter', d: 'In hetzelfde onderzoek van Roediger & Karpicke voelden de herlezers zich zekerder, terwijl ze minder onthielden. Soepel voelen is iets anders dan kennen.', h: 'Je geeft geen cijfer per kaart. De app kijkt zelf na (bij open vragen aan de hand van kernpunten die je afvinkt), plant daarop, en zet wat je fout had vooraan in de volgende les. Pas na de les vraagt hij één keer hoe het ging.', l: [['Roediger & Karpicke 2006', 'https://pubmed.ncbi.nlm.nih.gov/16507066/']] },
   { t: '8. Spelvorm helpt, met mate', d: 'Een meta-analyse vond kleine positieve effecten van spelelementen op leerresultaat (g = 0,49) en motivatie (g = 0,36). Latere meta-analyses lopen uiteen van 0,26 tot 0,82, dus het hangt sterk af van hoe het is gemaakt.', h: 'Xp krijg je voor de poging, niet voor snelheid, en extra als je iets na een lange pauze nog wist. Een reeks met beschermers houdt je dagelijks bezig zonder dat één gemiste dag alles wist.', l: [['Sailer & Homner 2020', 'https://link.springer.com/article/10.1007/s10648-019-09498-w']] },
 ];
 
@@ -436,7 +471,9 @@ function render() {
 const acts = {
   start: d => startSession(d.id || null, false),
   extra: d => startSession(d.id || null, true),
-  stop: () => { save(); go('done'); },
+  stop: () => finishSession(),
+  next: () => grade(suggested(cardOf(sess.queue[sess.pos]))),
+  rate: d => rateLesson(d.r),
   reveal,
   pick: d => { sess.cur.picked = Number(d.i); render(); },
   sheet: d => { $('#sheet').innerHTML = sheetHtml(d.id); },
@@ -480,9 +517,7 @@ document.addEventListener('keydown', e => {
     if (c.type === 'mc' && e.key === 'Enter') { e.preventDefault(); reveal(); }
     return;
   }
-  const buttons = [...document.querySelectorAll('[data-act=grade]')];
-  if (e.key === 'Enter') { e.preventDefault(); (buttons.find(b => b.classList.contains('sug') || b.classList.contains('primary') || b.classList.contains('blue')) || buttons[0])?.click(); }
-  else buttons.find(b => b.dataset.g === e.key && !b.classList.contains('ghost'))?.click();
+  if (e.key === 'Enter') { e.preventDefault(); $('[data-act=next]')?.click(); }
 });
 
 /* ---------- start ---------- */

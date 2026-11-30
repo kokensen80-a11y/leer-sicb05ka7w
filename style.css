@@ -220,3 +220,11 @@ label.check { transition: background .15s, border-color .15s; }
 .enter .confetti i { animation: burst 1.2s cubic-bezier(.1, .7, .3, 1) var(--d) both; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .confetti { display: none; } }
+
+/* ---------- na de les: fouten en één oordeel ---------- */
+.adapt { margin-top: 10px; font-size: 13px; color: var(--mute); line-height: 1.6; }
+.hero .panel { text-align: left; }
+.missed ul { margin: 10px 0 8px; padding-left: 18px; font-size: 14px; }
+.missed li { margin-bottom: 6px; }
+.rate { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.rate button { padding: 10px 4px; font-size: 14px; }
