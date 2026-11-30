@@ -163,7 +163,7 @@ function startSession(deckId, extra, topicId) {
 }
 function finishSession() { // onthoud hoe de les ging, zodat de volgende zich aanpast
   sess.step = 0; sess.secs = Math.round((Date.now() - sess.t0) / 1000); sess.goalNow = !sess.goal0 && met(today());
-  if (sess.first) { S.last = { day: today(), acc: sess.firstOk / sess.first }; sfx('done'); }
+  if (sess.first) { S.last = { day: today(), acc: sess.firstOk / sess.first }; sfx('done'); } else sfx('stop');
   save(); go('done');
 }
 // "Hoe was deze les?": één oordeel over de hele les in plaats van een knop na elke kaart
@@ -248,27 +248,50 @@ function pip(mood = 'idle', kind = 'blob') {
 }
 
 /* ---------- geluid ---------- */
-// Korte toontjes, in de browser gemaakt (geen geluidsbestanden). Uit te zetten bij Instellingen.
-let actx;
+// Alle geluiden worden in de browser gemaakt (geen geluidsbestanden): houten toetsen (marimba), belletjes en zachte plopjes,
+// met een klein beetje galm. Uit te zetten bij Instellingen.
+let actx, bus;
 function sfx(name) {
   if (S.settings.sound === false) return;
   try {
-    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (!actx) {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = actx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(actx.destination);
+      bus = actx.createGain(); bus.gain.value = 0.9; bus.connect(comp);
+      const dl = actx.createDelay(0.5), fb = actx.createGain(), wet = actx.createGain(), lp = actx.createBiquadFilter(); // korte echo als galm
+      dl.delayTime.value = 0.11; fb.gain.value = 0.28; wet.gain.value = 0.16; lp.type = 'lowpass'; lp.frequency.value = 2600;
+      bus.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(comp);
+    }
     if (actx.state === 'suspended') actx.resume();
-    const t0 = actx.currentTime;
-    const tone = (freq, at, dur, vol = 0.16, type = 'triangle', slide) => {
+    const t0 = actx.currentTime + 0.005, N = { C4: 261.6, E4: 329.6, G4: 392, A4: 440, C5: 523.3, D5: 587.3, E5: 659.3, G5: 784, A5: 880, B5: 987.8, C6: 1046.5, D6: 1174.7, E6: 1318.5, G6: 1568 };
+    // één deeltoon met eigen aanzet en uitsterven
+    const osc = (freq, at, dur, vol, type = 'sine', slide, attack = 0.006) => {
       const o = actx.createOscillator(), g = actx.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, t0 + at);
       if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + at + dur);
-      g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
-      o.connect(g).connect(actx.destination); o.start(t0 + at); o.stop(t0 + at + dur + 0.02);
+      g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+      o.connect(g).connect(bus); o.start(t0 + at); o.stop(t0 + at + dur + 0.03);
     };
+    const wood = (f, at, vol = 0.2, dur = 0.34) => { osc(f, at, dur, vol); osc(f * 4, at, dur * 0.22, vol * 0.3); osc(f * 10, at, 0.03, vol * 0.12); }; // marimba: grondtoon, vierde boventoon, tik
+    const bell = (f, at, vol = 0.14, dur = 0.7) => { osc(f, at, dur, vol); osc(f * 2.76, at, dur * 0.55, vol * 0.32); osc(f * 5.4, at, dur * 0.3, vol * 0.14); };
+    const pop = (f, at, vol = 0.14) => osc(f, at, 0.07, vol, 'sine', f * 0.62, 0.003); // zacht plopje dat wegzakt
+    const thud = (at, vol = 0.2) => osc(150, at, 0.16, vol, 'sine', 55, 0.004);
     ({
-      pick: () => tone(520, 0, 0.06, 0.07, 'sine'),
-      good: () => { tone(660, 0, 0.13); tone(990, 0.09, 0.26); },
-      bad: () => { tone(311, 0, 0.18, 0.14, 'triangle', 247); tone(233, 0.15, 0.3, 0.13, 'triangle', 175); },
-      combo: () => [784, 988, 1175].forEach((f, i) => tone(f, i * 0.07, 0.16, 0.13)),
-      done: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.22)); [523, 659, 784, 1047].forEach(f => tone(f, 0.5, 0.7, 0.09)); },
+      pick: () => { pop(760, 0); osc(1520, 0, 0.025, 0.03); },                                  // antwoord aantikken
+      tick: () => osc(1150, 0, 0.035, 0.06, 'triangle'),                                         // schakelaar, keuze na de les
+      node: () => { osc(420, 0, 0.11, 0.13, 'sine', 700, 0.004); wood(N.E5, 0.07, 0.1, 0.2); },  // onderwerp op het pad kiezen
+      boing: () => { osc(240, 0, 0.2, 0.14, 'sine', 620, 0.004); osc(480, 0, 0.2, 0.05, 'sine', 1240, 0.004); }, // poppetje aantikken
+      start: () => [N.C5, N.E5, N.G5, N.C6].forEach((f, i) => wood(f, i * 0.075, 0.17, 0.3)),    // les starten
+      good: () => { wood(N.G5, 0, 0.2, 0.25); wood(N.C6, 0.085, 0.22, 0.45); bell(N.G6, 0.1, 0.06, 0.6); },
+      bad: () => { thud(0, 0.16); osc(N.A4 * 0.5, 0, 0.2, 0.15, 'triangle', N.E4 * 0.5); osc(N.E4 * 0.5, 0.17, 0.34, 0.14, 'triangle', N.C4 * 0.5); },
+      combo: () => [N.C5, N.E5, N.G5, N.B5, N.D6].forEach((f, i) => { wood(f, i * 0.055, 0.15, 0.22); if (i === 4) bell(N.E6, i * 0.055 + 0.03, 0.08, 0.7); }),
+      streak: () => { osc(200, 0, 0.5, 0.07, 'sawtooth', 900, 0.2); [N.E5, N.A5, N.E6].forEach((f, i) => bell(f, 0.3 + i * 0.09, 0.11, 0.8)); },
+      done: () => {                                                                               // les voltooid: loopje omhoog en een slotakkoord
+        [N.C5, N.E5, N.G5, N.C6, N.E6].forEach((f, i) => wood(f, i * 0.09, 0.19, 0.3));
+        [N.C5, N.E5, N.G5, N.C6].forEach(f => bell(f, 0.52, 0.09, 1.3));
+        [N.G6, N.E6, N.G6].forEach((f, i) => bell(f, 0.62 + i * 0.12, 0.045, 0.5)); thud(0.52, 0.12);
+      },
+      stop: () => { wood(N.G4, 0, 0.14, 0.25); wood(N.C4, 0.1, 0.14, 0.35); },                    // les afgebroken
     })[name]?.();
   } catch { /* geen geluid beschikbaar */ }
 }
@@ -644,31 +667,31 @@ function render() {
 
 /* ---------- events ---------- */
 const acts = {
-  start: d => startSession(d.id || null, false),
-  extra: d => startSession(d.id || null, true),
+  start: d => { sfx('start'); startSession(d.id || null, false); },
+  extra: d => { sfx('start'); startSession(d.id || null, true); },
   stop: () => finishSession(),
   next: () => { const c = cardOf(sess.queue[sess.pos]), g = suggested(c); if (c.type === 'open') sfx(g > 1 ? 'good' : 'bad'); grade(g); },
-  rate: d => rateLesson(d.r),
+  rate: d => { sfx('tick'); rateLesson(d.r); },
   donenext: () => { // volgende eindscherm: vieren → oordeel → reeks → terug naar het pad
     const st = sess.step || 0;
     if (st === 0 && sess.first) sess.step = 1;
-    else if (st <= 1 && sess.goalNow) { sess.step = 2; sfx('combo'); }
+    else if (st <= 1 && sess.goalNow) { sess.step = 2; sfx('streak'); }
     else return go('home');
     go('done');
   },
   ask: d => askStof(d.q),
   asksend: () => askStof($('#chatin').value),
-  mode: d => { S.settings.onlyOpen = !!d.m; save(); render(); const el = $('#sheet'); if (el.innerHTML) { el.classList.add('still'); el.innerHTML = todaySheet(); } },
-  today: () => { const el = $('#sheet'); el.classList.remove('still'); el.innerHTML = todaySheet(); },
+  mode: d => { sfx('tick'); S.settings.onlyOpen = !!d.m; save(); render(); const el = $('#sheet'); if (el.innerHTML) { el.classList.add('still'); el.innerHTML = todaySheet(); } },
+  today: () => { sfx('node'); const el = $('#sheet'); el.classList.remove('still'); el.innerHTML = todaySheet(); },
   reveal,
   pick: d => { // alleen de keuze bijwerken, niet het hele scherm: anders begint het poppetje opnieuw te bewegen
     sess.cur.picked = Number(d.i); sfx('pick');
     document.querySelectorAll('[data-act=pick]').forEach(b => b.classList.toggle('sel', b.dataset.i === d.i));
     const cb = $('.lbar [data-act=reveal]'); if (cb) cb.disabled = false;
   },
-  sheet: d => { const el = $('#sheet'); el.classList.remove('still'); el.innerHTML = sheetHtml(d.id); },
+  sheet: d => { sfx('node'); const el = $('#sheet'); el.classList.remove('still'); el.innerHTML = sheetHtml(d.id); },
   closesheet: () => { const el = $('#sheet'); el.classList.add('out'); setTimeout(() => { el.innerHTML = ''; el.classList.remove('out'); }, 180); },
-  starttopic: d => startSession(null, false, d.id),
+  starttopic: d => { sfx('start'); startSession(null, false, d.id); },
   grade: d => grade(Number(d.g)),
   boss: d => startBoss(d.id),
   bosssubmit: submitBoss,
@@ -679,7 +702,7 @@ const acts = {
 };
 document.addEventListener('click', e => {
   const bud = e.target.closest('.buddy'); // tik op een poppetje: het springt op
-  if (bud) { const sv = bud.querySelector('.pip'), tri = ' ' + CAST.find(k => sv.classList.contains(k)); sv.setAttribute('class', 'pip happy' + tri); sfx('pick'); clearTimeout(bud.t); bud.t = setTimeout(() => sv.setAttribute('class', 'pip idle' + tri), 2600); return; }
+  if (bud) { const sv = bud.querySelector('.pip'), tri = ' ' + CAST.find(k => sv.classList.contains(k)); sv.setAttribute('class', 'pip happy' + tri); sfx('boing'); clearTimeout(bud.t); bud.t = setTimeout(() => sv.setAttribute('class', 'pip idle' + tri), 2600); return; }
   const act = e.target.closest('[data-act]');
   if (act) return acts[act.dataset.act](act.dataset);
   if (e.target.closest('#drop')) return $('#file').click();
