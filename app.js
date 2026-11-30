@@ -232,10 +232,10 @@ function pip(mood = 'idle', kind = 'blob') {
   // Platte figuurtjes zonder armen of mond: alle expressie zit in de ogen (pupillen en oogleden) en in hoe het lijf beweegt.
   // 'blob' is Pip (blauw), 'tri' is zijn maatje (groene driehoek).
   const tri = kind === 'tri', cy = tri ? 71 : 54, r = tri ? 12.5 : 16.5, xs = tri ? [37, 63] : [34, 66];
-  const eye = (x, s) => `<g class="eye ${s}"><circle class="white" cx="${x}" cy="${cy}" r="${r}"/><g class="pupil"><circle cx="${x + (tri ? -1.5 : 2)}" cy="${cy + 1}" r="${r * 0.52}"/><circle class="gl" cx="${x + (tri ? -1.5 : 2) + r * 0.2}" cy="${cy + 1 - r * 0.22}" r="${r * 0.11}"/></g></g>${tri ? `<circle class="lidt ${s}" cx="${x}" cy="${cy - 2 * r - 5}" r="${r + 5}"/>` : `<rect class="lidt ${s}" x="${x - r - 9}" y="${cy - r - 44}" width="${2 * r + 18}" height="44"/>`}<circle class="lidb ${s}" cx="${x}" cy="${cy + 2 * r + 5}" r="${r + 4.5}"/>`;
+  const eye = (x, s) => `<g class="eye ${s}"><circle class="white" cx="${x}" cy="${cy}" r="${r}"/><g class="pupil"><circle cx="${x + (tri ? -1.5 : 2)}" cy="${cy + 1}" r="${r * 0.52}"/></g></g>${tri ? `<circle class="lidt ${s}" cx="${x}" cy="${cy - 2 * r - 5}" r="${r + 5}"/>` : `<rect class="lidt ${s}" x="${x - r - 9}" y="${cy - r - 44}" width="${2 * r + 18}" height="44"/>`}<circle class="lidb ${s}" cx="${x}" cy="${cy + 2 * r + 5}" r="${r + 4.5}"/>`;
   return `<svg class="pip ${mood}${tri ? ' tri' : ''}" viewBox="0 0 100 112" aria-hidden="true">
     <ellipse class="shadow" cx="50" cy="106" rx="${tri ? 34 : 27}" ry="4.5"/>
-    <g class="body"><path class="shape" d="${tri ? 'M43 23 Q50 11 57 23 L91 85 Q97 98 83 98 L17 98 Q3 98 9 85 Z' : 'M50 20 C78 20 88 32 88 58 C88 86 76 98 50 98 C24 98 12 86 12 58 C12 32 22 20 50 20z'}"/><g clip-path="url(#pg-clip${tri ? '-tri' : ''})"><g class="eyes">${eye(xs[0], 'l')}${eye(xs[1], 'r')}</g><rect class="lo" x="0" y="0" width="100" height="112" style="fill:url(#pg-lo)"/><rect class="hi" x="0" y="0" width="100" height="112" style="fill:url(#pg-hi)"/></g><path class="tear" d="M${xs[0] - 2} ${cy + r - 2} q5 8 0 12 q-5 -4 0 -12z"/></g>
+    <g class="body"><path class="shape" d="${tri ? 'M43 23 Q50 11 57 23 L91 85 Q97 98 83 98 L17 98 Q3 98 9 85 Z' : 'M50 20 C78 20 88 32 88 58 C88 86 76 98 50 98 C24 98 12 86 12 58 C12 32 22 20 50 20z'}"/><g clip-path="url(#pg-clip${tri ? '-tri' : ''})"><g class="eyes">${eye(xs[0], 'l')}${eye(xs[1], 'r')}</g><rect class="lo" x="0" y="0" width="100" height="112" style="fill:url(#pg-lo)"/></g><path class="tear" d="M${xs[0] - 2} ${cy + r - 2} q5 8 0 12 q-5 -4 0 -12z"/></g>
     <g class="spark"><path d="M8 24 q1 6 7 7 q-6 1 -7 7 q-1 -6 -7 -7 q6 -1 7 -7z"/><path d="M92 12 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z"/><path d="M96 50 q.7 3.5 4 4 q-3.3 .5 -4 4 q-.7 -3.5 -4 -4 q3.3 -.5 4 -4z"/></g></svg>`;
 }
 
@@ -616,6 +616,7 @@ function render() {
   { const st = streak(), xp = S.days[today()]?.xp || 0;
     $('#hud').innerHTML = `<span class="lv" title="Level">${ICON.star}${level(S.xp)}</span><span class="fl${st ? '' : ' off'}" title="Dagen reeks">${ICON.flame}${st}</span><span class="xp" title="Xp vandaag, doel ${S.settings.goal}">${ICON.bolt}${xp}</span><span class="fr${S.freezes ? '' : ' off'}" title="Reeksbeschermers">${ICON.shield}${S.freezes || 0}</span>`; }
   document.body.classList.toggle('focus', ['session', 'done', 'boss'].includes(view.name));
+  document.body.classList.toggle('testing', view.name === 'session'); // in de les kun je de pagina niet wegvegen
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.go === view.name));
   const ans = $('#ans') || $('#bosstext'); if (ans) ans.focus();
 }
@@ -639,7 +640,11 @@ const acts = {
   mode: d => { S.settings.onlyOpen = !!d.m; save(); render(); const el = $('#sheet'); if (el.innerHTML) { el.classList.add('still'); el.innerHTML = todaySheet(); } },
   today: () => { const el = $('#sheet'); el.classList.remove('still'); el.innerHTML = todaySheet(); },
   reveal,
-  pick: d => { sess.cur.picked = Number(d.i); sfx('pick'); render(); },
+  pick: d => { // alleen de keuze bijwerken, niet het hele scherm: anders begint het poppetje opnieuw te bewegen
+    sess.cur.picked = Number(d.i); sfx('pick');
+    document.querySelectorAll('[data-act=pick]').forEach(b => b.classList.toggle('sel', b.dataset.i === d.i));
+    const cb = $('.lbar [data-act=reveal]'); if (cb) cb.disabled = false;
+  },
   sheet: d => { const el = $('#sheet'); el.classList.remove('still'); el.innerHTML = sheetHtml(d.id); },
   closesheet: () => { const el = $('#sheet'); el.classList.add('out'); setTimeout(() => { el.innerHTML = ''; el.classList.remove('out'); }, 180); },
   starttopic: d => startSession(null, false, d.id),
@@ -672,7 +677,7 @@ document.addEventListener('change', e => {
     S = { ...S, ...st, settings: { ...S.settings, ...st.settings } }; save(); go('home');
   }).catch(() => { $('#err3').textContent = 'Dit is geen geldige reservekopie.'; });
   if (el.id === 'exam') { deckOf(view.id).exam = dayNum(el.value); save(); }
-  if (el.dataset.tick) { sess.cur.ticks[el.dataset.tick] = el.checked; render(); }
+  if (el.dataset.tick) sess.cur.ticks[el.dataset.tick] = el.checked;
   if (el.dataset.bosstick) { boss.ticks[el.dataset.bosstick] = el.checked; render(); }
   if (el.dataset.set) { S.settings[el.dataset.set] = el.type === 'checkbox' ? el.checked : Math.max(Number(el.min) || 0, Number(el.value) || 0); save(); render(); }
 });
@@ -706,3 +711,8 @@ document.addEventListener('keydown', e => {
   render();
   if (await syncDecks() && view.name === 'home') render();
 })();
+
+/* ---------- vastzetten: niet inzoomen, niet liggend ---------- */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+screen.orientation?.lock?.('portrait').catch(() => {});

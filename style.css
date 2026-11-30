@@ -753,3 +753,31 @@ h1 { font-size: 28px; } .how { font-size: 23px; } .bubble .q { font-size: 17px; 
 button.big { font-size: 16px; letter-spacing: .04em; } .opts button { font-size: 15.5px; } .node .go { font-size: 14px; }
 .lbar .fb { font-size: 22px; } .tcard b { font-size: 21px; } .tcard small { font-size: 11px; }
 .seg button { font-size: 14px; } .kicker { font-size: 13px; } .cap { font-size: 12px; } .hud span { font-size: 17px; }
+
+/* ================= vastzetten ================= */
+/* niet inzoomen: alleen verticaal vegen toegestaan, geen knijpen of dubbeltik */
+html, body { touch-action: pan-y; -webkit-text-size-adjust: 100%; }
+input, textarea, select { font-size: 16px; }
+/* niet liggend: op een gekantelde telefoon dekt een melding de app af */
+#turn { display: none; }
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  #turn { display: flex; position: fixed; inset: 0; z-index: 100; background: #fff; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+  #turn svg { width: 54px; height: 54px; fill: none; stroke: var(--blue); stroke-width: 1.8; stroke-linecap: round; transform: rotate(90deg); animation: m-turn 1.8s var(--out) infinite; }
+  #turn b { font-family: "Momo Trust Display", sans-serif; font-weight: 400; font-size: 20px; } #turn span { color: var(--mute); }
+  body { overflow: hidden; }
+}
+@keyframes m-turn { 0%, 20% { transform: rotate(90deg); } 60%, 100% { transform: rotate(0); } }
+/* in de les: de pagina zelf kan niet vegen of doorveren; alleen lange inhoud schuift binnen het scherm */
+html:has(body.testing), body.testing { overflow: hidden; overscroll-behavior: none; height: 100%; }
+body.testing main { height: 100dvh; overflow: hidden; padding-bottom: 0; }
+body.testing .lesson { height: calc(100dvh - 14px - env(safe-area-inset-top)); min-height: 0; }
+body.testing .lbody { min-height: 0; overflow-y: auto; overscroll-behavior: none; touch-action: pan-y; -webkit-overflow-scrolling: auto; scrollbar-width: none; }
+body.testing .lbody::-webkit-scrollbar { display: none; }
+body.testing .lbar { position: static; flex: none; max-height: 62dvh; overflow-y: auto; overscroll-behavior: none; touch-action: pan-y; }
+body.testing .cheer { position: absolute; left: 0; right: 0; bottom: 110px; width: fit-content; margin: 0 auto; }
+body.testing .lesson { position: relative; }
+/* hoogte via de pagina zelf in plaats van dvh, zodat de onderbalk altijd binnen beeld blijft */
+body.testing main { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+body.testing .lesson { flex: 1; height: auto; min-height: 0; }
+/* poppetjes zo licht mogelijk voor de telefoon: geen filters, alleen verplaatsen en schalen */
+.pip .white { filter: none; }
