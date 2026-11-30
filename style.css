@@ -543,3 +543,34 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 .pip .mouth { stroke: #12245f; stroke-width: 3.2; }
 .pip .cheek { fill: #ff9db0; }
 .pip .shadow { fill: rgba(16, 22, 19, .16); }
+
+/* ================= Pip, nieuw: plat figuur, alleen grote ogen ================= */
+.pip .shape, .pip .lidt, .pip .lidb { fill: var(--blue); }
+.pip .white { fill: #fff; } .pip .pupil { fill: #101613; }
+.pip .shadow { fill: rgba(16, 22, 19, .14); }
+.pip .lidt, .pip .lidb { transform-box: fill-box; transform-origin: center bottom; }
+.pip .lidb { transform-origin: center; }
+.pip.happy .eye, .pip.party .eye { display: block; }
+.pip .spark path:nth-child(1) { fill: var(--green); }
+/* lachen: de onderste oogleden komen omhoog, de pupillen gaan mee */
+.pip.happy .lidb, .pip.party .lidb { animation: lid-smile .5s .12s var(--spring, ease-out) both; }
+@keyframes lid-smile { to { transform: translateY(-19px); } }
+.pip.happy .pupil, .pip.party .pupil { animation: pupil-up .3s .1s both; }
+@keyframes pupil-up { to { transform: translate(-1px, -5px) scale(1.08); } }
+.pip.happy .pupil, .pip.party .pupil { transform-box: fill-box; transform-origin: center; }
+/* fout: bovenste oogleden zakken schuin, blik naar beneden */
+.pip.sad .lidt.l { animation: lid-sad-l .45s .1s var(--out) both; } .pip.sad .lidt.r { animation: lid-sad-r .45s .1s var(--out) both; }
+@keyframes lid-sad-l { to { transform: translateY(15px) rotate(-17deg); } } @keyframes lid-sad-r { to { transform: translateY(15px) rotate(17deg); } }
+.pip.sad .pupil { animation: none; transform: translate(-1px, 5px); }
+.pip.sad .eye { animation: none; }
+/* nadenken: blik omhoog, één oog half dicht */
+.pip.think .lidt.l { transform: translateY(9px); }
+.pip.think .pupil { animation: pip-think2 5s ease-in-out infinite; }
+@keyframes pip-think2 { 0%, 15%, 100% { transform: translate(0, 0); } 28%, 62% { transform: translate(3px, -6px); } 75%, 90% { transform: translate(-4px, -4px); } }
+/* begroeten: wiebelen en een knipoog */
+.pip.wave .body { animation: pip-wobble 1.4s ease-in-out .4s 2 both, pip-breathe 3.2s ease-in-out 3.4s infinite; }
+@keyframes pip-wobble { 0%, 100% { transform: none; } 25% { transform: rotate(-9deg) translateX(-3px); } 75% { transform: rotate(9deg) translateX(3px); } }
+.pip.wave .eye.r { animation: pip-wink 3.2s .9s both; }
+@keyframes pip-wink { 0%, 12%, 100% { transform: scaleY(1); } 4%, 8% { transform: scaleY(.1); } }
+/* rust: af en toe rondkijken met grotere uitslag, passend bij de grote ogen */
+@keyframes pip-look { 0%, 28%, 100% { transform: translate(0, 0); } 38%, 52% { transform: translate(4px, -1px); } 62%, 78% { transform: translate(-5px, 2px); } }

@@ -229,24 +229,12 @@ function grade(g) {
 /* ---------- Pip, het karakter ---------- */
 // Eigen figuurtje, getekend in SVG en bewogen met CSS. Houdingen: idle, think, happy, sad, wave, party.
 function pip(mood = 'idle') {
-  const eye = x => `<g class="eye"><ellipse class="white" style="fill:url(#pg-eye)" cx="${x}" cy="46" rx="11.5" ry="13"/><g class="pupil"><ellipse style="fill:url(#pg-pupil)" cx="${x + 3}" cy="47.5" rx="6.6" ry="7.2"/><circle class="gl" cx="${x + 1}" cy="44.6" r="1.7"/></g></g>`;
+  // Plat figuurtje zonder armen of mond: alle expressie zit in de ogen (pupillen en oogleden) en in hoe het lijf beweegt.
+  const eye = (x, s) => `<g class="eye ${s}"><circle class="white" cx="${x}" cy="54" r="16.5"/><circle class="pupil" cx="${x + 2}" cy="55" r="8.5"/></g><rect class="lidt ${s}" x="${x - 26}" y="-6" width="52" height="43"/><circle class="lidb ${s}" cx="${x}" cy="92" r="21"/>`;
   return `<svg class="pip ${mood}" viewBox="0 0 100 112" aria-hidden="true">
-    <ellipse class="shadow" cx="50" cy="105" rx="27" ry="5"/>
-    <g class="body">
-      <ellipse class="foot" style="fill:url(#pg-limb)" cx="38" cy="97" rx="10" ry="6.5"/><ellipse class="foot" style="fill:url(#pg-limb)" cx="62" cy="97" rx="10" ry="6.5"/>
-      <g class="tuft"><path style="fill:url(#pg-leaf)" d="M47 26 C40 12 47 3 61 1 C62 12 58 21 54 26z"/><path class="vein" d="M51 23 C50.500 16 53.500 9 58 5"/></g>
-      <rect class="torso" style="fill:url(#pg-body)" x="18" y="22" width="64" height="74" rx="32"/>
-      <ellipse class="under" cx="50" cy="52" rx="25" ry="13"/>
-      <circle class="cheek" cx="25" cy="62" r="6"/><circle class="cheek" cx="75" cy="62" r="6"/>
-      ${eye(39)}${eye(61)}
-      <path class="brow l" d="M28 33 q8 -4 15 0"/><path class="brow r" d="M57 33 q7 -4 15 0"/>
-      <path class="joy" d="M31 49 q8 -11 16 0"/><path class="joy" d="M53 49 q8 -11 16 0"/>
-      <ellipse class="nose" style="fill:url(#pg-nose)" cx="50" cy="61" rx="5.500" ry="4"/>
-      <path class="mouth smile" d="M44 69 q6 5 12 0"/><g class="mouth open"><path d="M42 68 q8 13 16 0z"/><ellipse class="tongue" cx="50.500" cy="74" rx="4" ry="2.300"/></g><path class="mouth oops" d="M45 72 q5 -4 10 0"/>
-      <ellipse class="arm l" style="fill:url(#pg-limb)" cx="14" cy="72" rx="7" ry="12" transform="rotate(18 14 72)"/><ellipse class="arm r" style="fill:url(#pg-limb)" cx="86" cy="72" rx="7" ry="12" transform="rotate(-18 86 72)"/>
-      <path class="drop" d="M81 30 q4 6 0 9 q-4 -3 0 -9z"/>
-    </g>
-    <g class="spark"><path d="M10 26 q1 6 7 7 q-6 1 -7 7 q-1 -6 -7 -7 q6 -1 7 -7z"/><path d="M90 14 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z"/><path d="M94 52 q.700 3.500 4 4 q-3.300 .500 -4 4 q-.700 -3.500 -4 -4 q3.300 -.500 4 -4z"/></g></svg>`;
+    <ellipse class="shadow" cx="50" cy="106" rx="27" ry="4.500"/>
+    <g class="body"><path class="shape" d="M50 20 C78 20 88 32 88 58 C88 86 76 98 50 98 C24 98 12 86 12 58 C12 32 22 20 50 20z"/><g clip-path="url(#pg-clip)">${eye(34, 'l')}${eye(66, 'r')}</g></g>
+    <g class="spark"><path d="M8 24 q1 6 7 7 q-6 1 -7 7 q-1 -6 -7 -7 q6 -1 7 -7z"/><path d="M92 12 q1 5 6 6 q-5 1 -6 6 q-1 -5 -6 -6 q5 -1 6 -6z"/><path d="M96 50 q.700 3.500 4 4 q-3.300 .500 -4 4 q-.700 -3.500 -4 -4 q3.300 -.500 4 -4z"/></g></svg>`;
 }
 
 /* ---------- geluid ---------- */
