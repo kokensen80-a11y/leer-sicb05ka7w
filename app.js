@@ -158,10 +158,11 @@ function startSession(deckId, extra, topicId) {
   }
   if (!list.length) { if (S.settings.onlyOpen) alert("Hier staan geen open vragen (meer) klaar. Kies een ander onderwerp of zet de modus op Alle vragen."); return; }
   const first = extra ? [] : list.filter(shaky); // wat je eerder fout had staat ook echt vooraan in de les
-  sess = { queue: [...arrange(first), ...arrange(list.filter(c => !first.includes(c)))].map(c => c.id), pos: 0, seen: new Set(), total: list.length, done: 0, xp: 0, first: 0, firstOk: 0, lvl0: level(S.xp), deckId, snap: {}, wrong: [] };
+  sess = { queue: [...arrange(first), ...arrange(list.filter(c => !first.includes(c)))].map(c => c.id), pos: 0, seen: new Set(), total: list.length, done: 0, xp: 0, first: 0, firstOk: 0, lvl0: level(S.xp), deckId, snap: {}, wrong: [], t0: Date.now(), goal0: met(today()) };
   nextCard();
 }
 function finishSession() { // onthoud hoe de les ging, zodat de volgende zich aanpast
+  sess.step = 0; sess.secs = Math.round((Date.now() - sess.t0) / 1000); sess.goalNow = !sess.goal0 && met(today());
   if (sess.first) { S.last = { day: today(), acc: sess.firstOk / sess.first }; sfx('done'); }
   save(); go('done');
 }
@@ -191,7 +192,7 @@ function reveal() {
   if (el) cur.typed = el.value.trim();
   if (c.type === 'cloze') { if (!cur.typed) return; cur.ok = norm(cur.typed) === norm(c.a); }
   if (c.type === 'mc') { if (cur.picked == null) return; cur.ok = cur.picked === c.correct; }
-  if (c.type !== 'open') sfx(cur.ok ? 'good' : 'bad');
+  if (c.type !== 'open') { sfx(cur.ok ? 'good' : 'bad'); const words = cur.ok ? ['Goed zo!', 'Klopt!', 'Precies!', 'Netjes!', 'Helemaal goed!'] : ['Nog niet', 'Bijna', 'Dat was hem niet']; cur.praise = words[Math.floor(Math.random() * words.length)]; }
   sess.phase = 'reveal';
   render();
 }
@@ -435,10 +436,10 @@ const views = {
         let state = tc.every(x => stage(x) >= 3) ? 'done' : seen ? 'busy' : 'todo', isCur = false;
         if (state !== 'done' && !curFound) { curFound = isCur = true; }
         const i = n++;
-        return `<a class="step x${[0, 1, 2, 1][i % 4]}" data-act="sheet" data-id="${tp.id}" style="--i:${i}"><span class="disc ${state}${isCur ? ' cur' : ''}">${isCur ? '<i class="marker"></i>' : ''}<span>${state === 'done' ? '✓' : i + 1}</span></span>
-          <span class="lbl">${isCur ? '<span class="tag new">Verder hier</span>' : ''}<b>${esc(tp.name)}</b><small>${seen}/${tc.length} gezien${due ? ` · ${due} te herhalen` : ''}</small></span></a>`;
+        return `<a class="step x${[0, 1, 2, 1][i % 4]}" data-act="sheet" data-id="${tp.id}" style="--i:${i}"><span class="disc ${state}${isCur ? ' cur' : ''}">${isCur ? `<i class="go">Start</i><i class="ring" style="--p:${Math.round(100 * seen / tc.length)}"></i>` : ''}<span>${state === 'done' ? '✓' : '★'}</span></span>
+          <span class="lbl"><b>${esc(tp.name)}</b><small>${seen}/${tc.length} gezien${due ? ` · ${due} te herhalen` : ''}</small></span></a>`;
       }).join('');
-      return `<a class="level" data-go="deck" data-id="${dk.id}"><small>${dk.exam && dk.exam >= t ? (dk.exam === t ? "Toets vandaag" : dk.exam - t === 1 ? "Toets morgen" : `Toets over ${dk.exam - t} dagen`) : `${cs.length} kaarten`}</small><b>${esc(dk.title)}</b>${masteryBar(cs)}</a><div class="path">${nodes}</div>`;
+      return `<a class="unit" data-go="deck" data-id="${dk.id}"><span class="grow"><small>${dk.topics.length} onderwerpen · ${cs.length} kaarten${dk.exam && dk.exam >= t ? ` · ${dk.exam === t ? 'toets vandaag' : dk.exam - t === 1 ? 'toets morgen' : `toets over ${dk.exam - t} dagen`}` : ''}</small><b>${esc(dk.title)}</b>${masteryBar(cs)}</span><span class="unitbtn" aria-label="Open vak"><svg viewBox="0 0 24 24"><path d="M6 5h13v14H6zM10 9h5M10 13h5"/></svg></span></a><div class="path">${nodes}</div>`;
     }).join('');
     return `${daily}${paths}${legend()}
     <div class="stats">
@@ -472,41 +473,59 @@ const views = {
   },
 
   session() {
-    const c = cardOf(sess.queue[sess.pos]), cur = sess.cur, repeat = sess.seen.has(c.id), t = today(), ask = sess.phase === 'ask';
-    const top = `<div class="ltop"><button class="round" data-act="stop" aria-label="Stop">✕</button><div class="bar grow"><i class="fill" style="width:${sess.shown || 0}%" data-to="${100 * sess.done / sess.total}"></i></div><span class="pill${sess.gain ? ' bump' : ''}"><i>⚡</i>${sess.xp}${sess.gain ? `<b class="xpfloat">+${sess.gain}</b>` : ''}</span></div>`;
-    const tags = `<span class="tag plain">${esc(topicOf(c.topic)?.name || '')}</span> ${!c.reps && !repeat ? '<span class="tag new">Nieuw: gok gerust</span>' : repeat ? '<span class="tag new">Nog een keer</span>' : shaky(c) ? '<span class="tag new">Eerder fout</span>' : ''}`;
-    const q = `<div class="q">${esc(c.q).replace(/_{3,}/, '<u>&nbsp;</u>')}</div>`;
-    let body = '', bar = '', good = null;
+    const c = cardOf(sess.queue[sess.pos]), cur = sess.cur, repeat = sess.seen.has(c.id), ask = sess.phase === 'ask';
+    const top = `<div class="ltop"><button class="round" data-act="stop" aria-label="Stop">✕</button><div class="bar grow${(sess.combo || 0) >= 3 ? ' hot' : ''}"><i class="fill" style="width:${sess.shown || 0}%" data-to="${100 * sess.done / sess.total}"></i></div><span class="pill${sess.gain ? ' bump' : ''}"><i>⚡</i>${sess.xp}${sess.gain ? `<b class="xpfloat">+${sess.gain}</b>` : ''}</span></div>`;
+    const label = !c.reps && !repeat ? ['new', '✦', 'Nieuw, gok gerust'] : repeat ? ['again', '↻', 'Nog een keer'] : shaky(c) ? ['again', '↻', 'Eerder fout'] : null;
+    const how = { mc: 'Kies het juiste antwoord', cloze: 'Vul het ontbrekende woord in', open: 'Leg uit in je eigen woorden' }[c.type];
+    const good = !ask && c.type !== 'open' ? cur.ok : null;
+    const head = `${label ? `<div class="kicker ${label[0]}"><i>${label[1]}</i>${label[2]}</div>` : ''}<h2 class="how">${how}</h2>
+      <div class="asker"><div class="pipbox">${pip(ask ? 'think' : good === true ? 'happy' : good === false ? 'sad' : 'idle')}</div><div class="bubble"><small>${esc(topicOf(c.topic)?.name || '')}</small><div class="q">${esc(c.q).replace(/_{3,}/, '<u>&nbsp;</u>')}</div></div></div>`;
+    let body = '', bar = '';
     if (ask) {
       if (c.type === 'open') { body = `<textarea id="ans" placeholder="Typ je antwoord uit je hoofd…"></textarea>`; bar = `<button class="primary big" data-act="reveal">Toon antwoord</button>`; }
-      if (c.type === 'cloze') { body = `<input id="ans" placeholder="Vul het ontbrekende in…" autocomplete="off" autocapitalize="off">`; bar = `<button class="primary big" data-act="reveal">Controleer</button>`; }
+      if (c.type === 'cloze') { body = `<input id="ans" placeholder="Typ het woord…" autocomplete="off" autocapitalize="off">`; bar = `<button class="primary big" id="checkbtn" data-act="reveal" disabled>Controleer</button>`; }
       if (c.type === 'mc') { body = `<div class="opts">${cur.order.map(i => `<button data-act="pick" data-i="${i}" class="${cur.picked === i ? 'sel' : ''}"><span class="dot"></span>${esc(c.options[i])}</button>`).join('')}</div>`; bar = `<button class="primary big" data-act="reveal" ${cur.picked == null ? 'disabled' : ''}>Controleer</button>`; }
     } else {
       if (c.type === 'mc') body = `<div class="opts">${cur.order.map(i => `<button disabled class="${i === c.correct ? 'right' : i === cur.picked ? 'wrong' : ''}"><span class="dot"></span>${esc(c.options[i])}</button>`).join('')}</div>`;
       if (c.type === 'cloze') body = `<div class="filled ${cur.ok ? '' : 'wrong'}">${esc(cur.typed)}</div>`;
       if (c.type === 'open') body = `${cur.typed ? `<div class="mine"><small>Jouw antwoord</small>${esc(cur.typed)}</div>` : ''}<div class="answer"><small>Modelantwoord</small>${esc(c.a)}</div>
-        ${`<p class="small mute">Vink aan wat in je antwoord zat. Daar kijkt de app mee na.</p>${pointsOf(c).map((p, i) => `<label class="check"><input type="checkbox" data-tick="${i}" ${cur.ticks[i] ? 'checked' : ''}>${esc(p)}</label>`).join('')}`}
-        ${c.explain ? `<p class="mute">${esc(c.explain)}</p>` : ''}`;
-      if (c.type !== 'open') {
-        good = cur.ok;
-        bar = `<b class="fb">${good ? 'Goed!' : 'Nog niet'}</b>${good ? '' : `<p>Het juiste antwoord: <b>${esc(c.type === 'mc' ? c.options[c.correct] : c.a)}</b></p>`}${c.explain ? `<p>${esc(c.explain)}</p>` : ''}`;
-      }
-bar += `<button class="${good === false ? 'blue' : 'primary'} big" data-act="next">Verder</button>${c.type === 'cloze' && !cur.ok ? '<button class="ghost" style="width:100%" data-act="grade" data-g="3">Ik had het toch goed</button>' : ''}`;
+        <p class="small mute">Vink aan wat in je antwoord zat. Daar kijkt de app mee na.</p>${pointsOf(c).map((p, i) => `<label class="check"><input type="checkbox" data-tick="${i}" ${cur.ticks[i] ? 'checked' : ''}>${esc(p)}</label>`).join('')}
+        ${c.explain ? `<small class="cap">Waarom?</small><p class="mute">${esc(c.explain)}</p>` : ''}`;
+      if (c.type !== 'open') bar = `<div class="fbhead"><span class="fbicon">${good ? '✓' : '✕'}</span><b class="fb">${esc(cur.praise || (good ? 'Goed zo!' : 'Nog niet'))}</b></div>
+        ${good ? '' : `<small class="cap">Het juiste antwoord</small><p><b>${esc(c.type === 'mc' ? c.options[c.correct] : c.a)}</b></p>`}${c.explain ? `<small class="cap">Waarom?</small><p>${esc(c.explain)}</p>` : ''}`;
+      bar += `<button class="${good === false ? 'red' : 'primary'} big" data-act="next">${good === false ? 'Begrepen' : 'Verder'}</button>${c.type === 'cloze' && !cur.ok ? '<button class="ghost" style="width:100%" data-act="grade" data-g="3">Ik had het toch goed</button>' : ''}`;
     }
-    return `<div class="lesson">${top}<div class="lbody">${tags}${q}${body}</div><div class="lbar ${good === true ? 'good' : good === false ? 'bad' : ''}"><div class="lrow"><div class="pipbox">${ask && sess.cheer ? `<span class="say">${esc(sess.cheer)}</span>` : ''}${pip(ask ? 'think' : good === true ? 'happy' : good === false ? 'sad' : 'idle')}</div><div class="grow">${bar}</div></div></div></div>`;
+    return `<div class="lesson">${top}<div class="lbody">${head}${body}</div>${ask && sess.cheer ? `<div class="cheer">🔥 ${esc(sess.cheer)}</div>` : ''}<div class="lbar ${good === true ? 'good' : good === false ? 'bad' : ''}">${bar}</div></div>`;
   },
 
   done() {
-    const lvl = level(S.xp), c = counts(sess.deckId), pct = sess.first ? Math.round(100 * sess.firstOk / sess.first) : 0, more = c.due + c.fresh + c.focus;
-    const missed = sess.wrong.map(cardOf).filter(Boolean);
-    const rated = { easy: `Genoteerd. Wat je goed had schuift verder weg en je krijgt meer nieuwe stof: ${newLimit()} nieuwe kaarten per dag.`, ok: 'Genoteerd. De planning blijft zoals hij is.', hard: `Genoteerd. Wat je goed had komt eerder terug en je krijgt minder nieuwe stof: ${newLimit()} nieuwe kaarten per dag.` }[sess.rated];
-    const shownXp = sess.counted ? sess.xp : 0; sess.counted = true;
-    return `<div class="hero won"><div class="confetti">${Array.from({ length: 34 }, (_, i) => { const a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 130; return `<i style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r * 0.8 + 40)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.15 + 0.25).toFixed(2)}s;--c:var(--${['green', 'blue', 'green', 's2', 's1'][i % 5]})"></i>`; }).join('')}</div><div class="stage">${pip(sess.first ? 'party' : 'idle')}<div class="disc big done"></div></div><h1>${!sess.first ? 'Sessie gestopt' : pct === 100 ? 'Foutloos!' : pct >= 80 ? 'Sterk gedaan!' : pct >= 60 ? 'Goed bezig!' : 'Doorzetten loont'}</h1>
-    <div class="stats"><div class="stat g"><b data-count="${sess.xp}">${shownXp}</b><span>xp verdiend</span></div><div class="stat b"><b>${sess.firstOk}<small class="mute" style="font-size:18px">/${sess.first}</small></b><span>in één keer goed</span></div>
-      <div class="stat"><b>${streak()}</b><span>dagen reeks</span></div><div class="stat"><b>${lvl}</b><span>${lvl > sess.lvl0 ? 'nieuw level!' : `level · nog ${levelStart(lvl + 1) - S.xp} xp`}</span></div></div>
-    ${missed.length ? `<div class="panel missed"><b>${missed.length} fout, daar past de app de volgende lessen op aan</b><ul>${missed.slice(0, 5).map(m => `<li>${esc(m.q.replace(/_{3,}/, '…'))}</li>`).join('')}</ul>${missed.length > 5 ? `<div class="small mute">en nog ${missed.length - 5}</div>` : ''}<div class="small mute">Deze komen morgen als eerste terug.</div></div>` : sess.first ? '<p class="mute">Alles in één keer goed. Deze kaarten schuiven verder weg.</p>' : ''}
-    ${sess.first ? `<div class="panel ratebox"><b>Hoe was deze les?</b>${sess.rated ? `<p class="small mute" style="margin:8px 0 0">${rated}</p>` : `<div class="rate"><button data-act="rate" data-r="easy">Te makkelijk</button><button data-act="rate" data-r="ok">Precies goed</button><button data-act="rate" data-r="hard">Te moeilijk</button></div>`}</div>` : ''}
-    ${more ? `<button class="primary big" data-act="start" data-id="${sess.deckId || ''}">Nog een sessie (${more})</button>` : ''}<button class="${more ? '' : 'primary '}big" data-go="home">Naar je pad</button></div>`;
+    const step = sess.step || 0, pct = sess.first ? Math.round(100 * sess.firstOk / sess.first) : 0, t = today();
+    if (step === 0) { // 1. vieren
+      const title = !sess.first ? 'Sessie gestopt' : pct === 100 ? 'Foutloos!' : pct >= 80 ? 'Sterk gedaan!' : pct >= 60 ? 'Goed bezig!' : 'Doorzetten loont';
+      const secs = sess.secs || 0, shownXp = sess.counted ? sess.xp : 0; sess.counted = true;
+      return `<div class="hero won"><div class="confetti">${sess.first ? Array.from({ length: 34 }, (_, i) => { const a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 130; return `<i style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r * 0.8 + 40)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.15 + 0.25).toFixed(2)}s;--c:var(--${['green', 'blue', 'green', 's2', 's1'][i % 5]})"></i>`; }).join('') : ''}</div>
+        <div class="stage">${pip(sess.first ? 'party' : 'idle')}<div class="disc big done"></div></div>
+        <h1 class="${pct >= 80 ? 'tgreen' : 'tblue'}">${title}</h1>
+        <p class="mute">${!sess.first ? 'Je hebt nog geen kaarten afgerond.' : pct === 100 ? 'Alles in één keer goed. Deze kaarten schuiven verder weg.' : pct < 60 ? 'Fouten maken hoort erbij: moeite doen om iets op te halen maakt de herinnering sterker.' : 'Wat je fout had komt snel terug, de rest schuift verder weg.'}</p>
+        <div class="trio"><div class="tcard b"><small>Totaal xp</small><b><i>⚡</i><span data-count="${sess.xp}">${shownXp}</span></b></div>
+          <div class="tcard g"><small>Goed</small><b>${sess.first ? pct + '%' : '–'}</b></div>
+          <div class="tcard d"><small>Tijd</small><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b></div></div>
+        <button class="blue big" data-act="donenext">Verder</button></div>`;
+    }
+    if (step === 1) { // 2. één oordeel over de les, en wat fout ging
+      const missed = sess.wrong.map(cardOf).filter(Boolean);
+      const rated = { easy: `Genoteerd. Wat je goed had schuift verder weg en je krijgt meer nieuwe stof: ${newLimit()} nieuwe kaarten per dag.`, ok: 'Genoteerd. De planning blijft zoals hij is.', hard: `Genoteerd. Wat je goed had komt eerder terug en je krijgt minder nieuwe stof: ${newLimit()} nieuwe kaarten per dag.` }[sess.rated];
+      return `<div class="hero"><div class="asker big"><div class="pipbox">${pip(sess.rated ? 'happy' : 'idle')}</div><div class="bubble"><div class="q">${sess.rated ? 'Dank je!' : 'Hoe was deze les?'}</div></div></div>
+        ${sess.rated ? `<p class="mute">${rated}</p>` : `<div class="opts rateopts"><button data-act="rate" data-r="easy"><span class="emo">😎</span>Te makkelijk</button><button data-act="rate" data-r="ok"><span class="emo">🙂</span>Precies goed</button><button data-act="rate" data-r="hard"><span class="emo">😮‍💨</span>Te moeilijk</button></div>`}
+        ${missed.length ? `<div class="panel missed"><b>${missed.length} fout, daar past de app de volgende lessen op aan</b><ul>${missed.slice(0, 5).map(m => `<li>${esc(m.q.replace(/_{3,}/, '…'))}</li>`).join('')}</ul>${missed.length > 5 ? `<div class="small mute">en nog ${missed.length - 5}</div>` : ''}<div class="small mute">Deze komen morgen als eerste terug.</div></div>` : ''}
+        <button class="${sess.rated ? 'primary' : ''} big" data-act="donenext">${sess.rated ? 'Verder' : 'Overslaan'}</button></div>`;
+    }
+    // 3. reeks: alleen als je in deze les je dagdoel hebt gehaald
+    const st = streak(), names = ['Z', 'M', 'D', 'W', 'D', 'V', 'Z'];
+    return `<div class="hero"><div class="flame"><span>🔥</span><b data-count="${st}">${Math.max(0, st - 1)}</b></div><h1 class="tblue">${st === 1 ? 'dag reeks' : 'dagen reeks'}</h1>
+      <div class="week">${Array.from({ length: 7 }, (_, i) => { const d = t - 6 + i; return `<div class="${met(d) ? 'on' : S.frozen[d] ? 'ice' : ''}${d === t ? ' now' : ''}"><small>${names[new Date(d * 864e5).getUTCDay()]}</small><i>${met(d) ? '✓' : S.frozen[d] ? '❄' : ''}</i></div>`; }).join('')}</div>
+      <p class="mute">Je dagdoel van ${S.settings.goal} xp is gehaald. Kom morgen terug om je reeks te verlengen.</p>
+      <button class="blue big" data-act="donenext">Verder</button></div>`;
   },
 
   boss() {
@@ -575,7 +594,7 @@ function render() {
   const app = $('#app');
   app.innerHTML = views[view.name]();
   // animaties alleen afspelen als er echt iets nieuws in beeld komt, niet bij elke hertekening
-  const keys = { enter: view.name + ':' + (view.id || '') + (view.name === 'session' ? ':' + sess.pos : '') + (view.name === 'boss' ? boss.phase : ''), reveal: view.name === 'session' ? sess.pos + sess.phase : '' };
+  const keys = { enter: view.name + ':' + (view.id || '') + (view.name === 'session' ? ':' + sess.pos : '') + (view.name === 'boss' ? boss.phase : '') + (view.name === 'done' ? sess.step || 0 : ''), reveal: view.name === 'session' ? sess.pos + sess.phase : '' };
   const entering = keys.enter !== lastKeys.enter;
   app.className = '';
   void app.offsetWidth;
@@ -601,6 +620,13 @@ const acts = {
   stop: () => finishSession(),
   next: () => { const c = cardOf(sess.queue[sess.pos]), g = suggested(c); if (c.type === 'open') sfx(g > 1 ? 'good' : 'bad'); grade(g); },
   rate: d => rateLesson(d.r),
+  donenext: () => { // volgende eindscherm: vieren → oordeel → reeks → terug naar het pad
+    const st = sess.step || 0;
+    if (st === 0 && sess.first) sess.step = 1;
+    else if (st <= 1 && sess.goalNow) { sess.step = 2; sfx('combo'); }
+    else return go('home');
+    go('done');
+  },
   ask: d => askStof(d.q),
   asksend: () => askStof($('#chatin').value),
   mode: d => { S.settings.onlyOpen = !!d.m; save(); render(); },
@@ -623,6 +649,9 @@ document.addEventListener('click', e => {
   if (e.target.closest('#drop')) return $('#file').click();
   const nav = e.target.closest('[data-go]');
   if (nav) { if (view.name === 'session' && nav.dataset.go !== 'session') save(); go(nav.dataset.go, { id: nav.dataset.id }); }
+});
+document.addEventListener('input', e => { // knop pas actief als er iets is ingevuld
+  if (e.target.id === 'ans' && $('#checkbtn')) $('#checkbtn').disabled = !e.target.value.trim();
 });
 document.addEventListener('change', e => {
   const el = e.target;
