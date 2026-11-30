@@ -299,21 +299,21 @@ const views = {
   deck() {
     const dk = deckOf(view.id); if (!dk) return views.home();
     const cs = S.cards.filter(c => c.deck === dk.id), k = counts(dk.id);
-    return `<p><a class="mute small" data-go="home">← Terug naar je pad</a></p><h1>${esc(dk.title)}</h1>
+    return `<a class="mute small back" data-go="home">← Terug naar je pad</a><h1>${esc(dk.title)}</h1>
     <p class="mute">${cs.length} kaarten · ${k.seen} gezien · ${k.due} te herhalen</p>
-    <div class="panel"><div class="row">
-      <div class="grow">${masteryBar(cs)}</div>
-      ${k.due + k.fresh ? `<button class="primary" data-act="start" data-id="${dk.id}">Leer dit (${k.due + k.fresh})</button>` : ''}
-      ${k.seen ? `<button data-act="extra" data-id="${dk.id}">Extra oefenen</button>` : ''}
-    </div>
-    <div class="row" style="margin-top:14px"><span class="small mute">Toetsdatum</span><input type="date" id="exam" value="${dk.exam ? dateStr(dk.exam) : ''}" min="${dateStr(today())}">
-      <span class="small mute grow">Met een datum plant de app de herhalingen dichter op elkaar, zodat alles vóór de toets vaak genoeg terugkomt.</span></div></div>
+    <div class="panel">${masteryBar(cs)}
+      <div class="btns">
+        ${k.due + k.fresh ? `<button class="primary" data-act="start" data-id="${dk.id}">Leer dit · ${k.due + k.fresh}</button>` : ''}
+        ${k.seen ? `<button data-act="extra" data-id="${dk.id}">Extra oefenen</button>` : ''}
+      </div>
+      <div class="field"><label for="exam">Toetsdatum</label><input type="date" id="exam" value="${dk.exam ? dateStr(dk.exam) : ''}" min="${dateStr(today())}"></div>
+      <p class="hint">Met een datum komen de herhalingen dichter op elkaar, zodat alles vóór de toets vaak genoeg terugkomt.</p></div>
     <h2>Onderwerpen</h2>
     ${dk.topics.map(tp => { const tc = cs.filter(c => c.topic === tp.id); if (!tc.length) return '';
       const ready = tc.every(c => c.reps);
-      return `<div class="panel"><div class="row"><div class="grow"><b>${esc(tp.name)}</b><div class="small mute">${esc(tp.summary)}</div></div>
-        <button data-act="boss" data-id="${tp.id}" ${ready ? '' : 'disabled title="Beschikbaar als je alle kaarten van dit onderwerp één keer hebt gehad"'}>Eindbaas${tp.boss ? ` · ${tp.boss}%` : ''}</button></div>
-        <div style="margin:10px 0">${masteryBar(tc)}</div>
+      return `<div class="panel"><h3>${esc(tp.name)}</h3><div class="small mute">${esc(tp.summary)}</div>
+        <div style="margin:14px 0">${masteryBar(tc)}</div>
+        <div class="row" style="margin-bottom:6px"><button data-act="boss" data-id="${tp.id}" ${ready ? '' : 'disabled title="Beschikbaar als je alle kaarten van dit onderwerp één keer hebt gehad"'}>Eindbaas${tp.boss ? ` · ${tp.boss}%` : ''}</button>${ready ? '' : '<span class="small mute grow">Komt vrij als je alle kaarten één keer hebt gehad.</span>'}</div>
         <details><summary class="small mute">${tc.length} kaarten</summary><div class="cardlist">${tc.map(c => `<div><span class="tag plain">${c.type}</span><span class="grow">${esc(c.q)}</span></div>`).join('')}</div></details></div>`; }).join('')}
     ${legend()}`;
   },
