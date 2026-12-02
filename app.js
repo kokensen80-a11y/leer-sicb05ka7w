@@ -107,6 +107,23 @@ function addXp(n) {
   if (met(today()) && !d.goalHit) { d.goalHit = true; if (streak() % 7 === 0) S.freezes = Math.min(2, S.freezes + 1); }
 }
 
+/* ---------- toetsen ---------- */
+// Vakken horen bij een toets. Het startscherm toont één toets tegelijk; je veegt naar de volgende.
+function groups() { // eerst de toets die het eerst komt, afgelopen toetsen achteraan
+  const t = today(), names = [...new Set(S.decks.map(d => d.group || 'Overig'))];
+  const when = g => { const xs = S.decks.filter(d => (d.group || 'Overig') === g && d.exam != null).map(d => d.exam), up = xs.filter(x => x >= t); return up.length ? Math.min(...up) : xs.length ? 1e6 - Math.max(...xs) : 2e6; };
+  return names.sort((x, y) => when(x) - when(y));
+}
+function curGroup() { const gs = groups(); return gs.includes(S.settings.group) ? S.settings.group : gs[0]; }
+const groupDecks = g => S.decks.filter(d => (d.group || 'Overig') === g);
+function groupExam(g) { const t = today(), xs = groupDecks(g).filter(d => d.exam != null).map(d => d.exam), up = xs.filter(x => x >= t); return up.length ? Math.min(...up) : xs.length ? Math.max(...xs) : null; }
+function setGroup(dir) {
+  const gs = groups(), i = gs.indexOf(curGroup()), j = i + dir;
+  if (j < 0 || j >= gs.length) return;
+  S.settings.group = gs[j]; save(); sfx('tick'); go('home');
+  $('#app').classList.add(dir > 0 ? 'swl' : 'swr');
+}
+
 /* ---------- sessies ---------- */
 // Aantal nieuwe kaarten per dag: de instelling, bijgestuurd door je antwoord op "Hoe was deze les?"
 const newLimit = () => clamp(S.settings.newPerDay + 2 * (S.pace || 0), 2, 40);
@@ -117,7 +134,8 @@ function weakTopics() { // onderwerpen waar je relatief veel fouten maakt
   return new Set(Object.keys(stat).filter(k => stat[k].reps >= 5 && stat[k].wrong / stat[k].reps >= 0.4));
 }
 function plan(deckId, topicId) {
-  const t = today(), pool = S.cards.filter(c => (!deckId || c.deck === deckId) && (!topicId || c.topic === topicId) && (!S.settings.onlyOpen || c.type === "open")); // modus "alleen open vragen"
+  const inGroup = new Set(groupDecks(curGroup()).map(d => d.id)); // zonder vak: alleen de toets die je nu voor je hebt
+  const t = today(), pool = S.cards.filter(c => (deckId ? c.deck === deckId : inGroup.has(c.deck)) && (!topicId || c.topic === topicId) && (!S.settings.onlyOpen || c.type === "open")); // modus "alleen open vragen"
   // 1. wat je eerder fout had komt vooraan
   const due = pool.filter(c => c.reps && c.due <= t).sort((a, b) => shaky(b) - shaky(a) || a.due - b.due);
   // 2. zwakke onderwerpen krijgen extra, vervroegde herhaling
@@ -125,7 +143,11 @@ function plan(deckId, topicId) {
   const focus = pool.filter(c => c.reps && c.due > t && c.last < t && weak.has(c.topic)).sort((a, b) => retr(t - a.last, a.s) - retr(t - b.last, b.s)).slice(0, 4);
   // 3. ging de vorige les slecht, dan eerst minder nieuwe stof
   const struggled = !!S.last && S.last.acc < 0.6 && S.last.day >= t - 2;
-  let room = topicId ? newLimit() : Math.max(0, newLimit() - (S.days[t]?.new || 0));
+  // komt er een toets aan, dan krijg je per dag genoeg nieuwe kaarten om alles vóór de laatste dag gezien te hebben
+  const need = S.decks.filter(d => (deckId ? d.id === deckId : inGroup.has(d.id)) && d.exam != null && d.exam >= t)
+    .reduce((n, d) => n + Math.ceil(pool.filter(c => c.deck === d.id && !c.reps).length / Math.max(1, d.exam - t - 1)), 0);
+  const perDay = Math.max(newLimit(), need);
+  let room = topicId ? perDay : Math.max(0, perDay - (S.days[t]?.new || 0));
   if (struggled) room = Math.ceil(room / 2);
   // tentamenmodus: is de toets binnen twee dagen, dan vervalt de daglimiet voor dat vak en komt die stof eerst
   const cram = new Set(S.decks.filter(d => d.exam != null && d.exam >= t && d.exam - t <= 2).map(d => d.id));
@@ -373,7 +395,7 @@ async function syncDecks() {
   const decks = S.decks.filter(d => !d.id.startsWith('f-')), cards = S.cards.filter(c => !c.deck.startsWith('f-'));
   for (const [f, raw, r] of loaded) {
     const id = 'f-' + f.replace(/\.json$/, ''), prev = deckOf(id), exam = dayNum(raw.exam);
-    const deck = { id, title: r.title || id, created: prev?.created ?? today(), exam: prev?.exam ?? (Number.isFinite(exam) ? exam : null), topics: [] };
+    const deck = { id, group: (typeof raw.group === 'string' && raw.group.trim()) || 'Overig', title: r.title || id, created: prev?.created ?? today(), exam: prev?.exam ?? (Number.isFinite(exam) ? exam : null), topics: [] };
     for (const t of r.topics) {
       const tid = id + ':' + hash(t.name);
       deck.topics.push({ id: tid, name: t.name, summary: t.summary, boss: prev?.topics.find(x => x.id === tid)?.boss || 0 });
@@ -464,7 +486,7 @@ const views = {
     if (!S.decks.length) return `<div class="hero"><div class="stage">${pip('wave')}</div><h1>Nog geen stof</h1><p class="mute">Geef je stof aan Claude Code. Die maakt er vragen van en zet ze in de app; daarna verschijnt hier je leerpad.</p></div>`;
     const todo = c.due + c.fresh + c.focus, XS = [0, -44, -70, -44, 0, 44, 70, 44];
     let bubbled = false, cast = 0;
-    return S.decks.map((dk, di) => {
+    return groupDecks(curGroup()).map((dk, di) => {
       const cs = S.cards.filter(x => x.deck === dk.id);
       let curFound = false, n = 0;
       const node = (cls, attrs, icon, extra = '') => { const i = n++;
@@ -479,7 +501,7 @@ const views = {
         return node(state + (isCur ? ' cur' : ''), `data-act="sheet" data-id="${tp.id}" aria-label="${esc(tp.name)}"`, state === 'done' ? 'check' : 'star', extra);
       }).join('');
       const exam = dk.exam && dk.exam >= t ? ` · ${dk.exam === t ? 'toets vandaag' : dk.exam - t === 1 ? 'toets morgen' : `toets over ${dk.exam - t} dagen`}` : '';
-      return `<a class="unit c${di % 4}" data-go="deck" data-id="${dk.id}"><span class="grow"><small>Vak ${di + 1}${exam}</small><b>${esc(dk.title)}</b></span><span class="unitbtn" aria-label="Open vak"><svg viewBox="0 0 24 24"><path d="M7 4h11v16H7zM10.5 9h4M10.5 12.5h4M10.5 16h4M4.5 8h2M4.5 12h2M4.5 16h2"/></svg></span></a><div class="path">${first}${nodes}</div>`;
+      return `<a class="unit c${di % 4}" data-go="deck" data-id="${dk.id}"><span class="grow"><small>Vak ${di + 1} · ${dk.topics.length} onderwerpen</small><b>${esc(dk.title)}</b></span><span class="unitbtn" aria-label="Open vak"><svg viewBox="0 0 24 24"><path d="M7 4h11v16H7zM10.5 9h4M10.5 12.5h4M10.5 16h4M4.5 8h2M4.5 12h2M4.5 16h2"/></svg></span></a><div class="path">${first}${nodes}</div>`;
     }).join('');
   },
 
@@ -645,7 +667,7 @@ function render() {
   const app = $('#app');
   app.innerHTML = views[view.name]();
   // animaties alleen afspelen als er echt iets nieuws in beeld komt, niet bij elke hertekening
-  const keys = { enter: view.name + ':' + (view.id || '') + (view.name === 'session' ? ':' + sess.pos : '') + (view.name === 'boss' ? boss.phase : '') + (view.name === 'done' ? sess.step || 0 : ''), reveal: view.name === 'session' ? sess.pos + sess.phase : '' };
+  const keys = { enter: view.name + ':' + (view.id || '') + (view.name === 'home' ? curGroup() : '') + (view.name === 'session' ? ':' + sess.pos : '') + (view.name === 'boss' ? boss.phase : '') + (view.name === 'done' ? sess.step || 0 : ''), reveal: view.name === 'session' ? sess.pos + sess.phase : '' };
   const entering = keys.enter !== lastKeys.enter;
   app.className = '';
   void app.offsetWidth;
@@ -662,6 +684,10 @@ function render() {
     $('#hud').innerHTML = `<span class="lv" title="Level">${ICON.star}${level(S.xp)}</span><span class="fl${st ? '' : ' off'}" title="Dagen reeks">${ICON.flame}${st}</span><span class="xp" title="Xp vandaag, doel ${S.settings.goal}">${ICON.bolt}${xp}</span><span class="fr${S.freezes ? '' : ' off'}" title="Reeksbeschermers">${ICON.shield}${S.freezes || 0}</span>`; }
   document.body.classList.toggle('focus', ['session', 'done', 'boss'].includes(view.name));
   document.body.classList.toggle('testing', view.name === 'session');
+  { const gs = groups(), g = curGroup(), i = gs.indexOf(g), ex = groupExam(g), t = today(), pager = view.name === 'home' && S.decks.length > 0;
+    const when = ex == null ? '' : ex < t ? 'toets geweest' : ex === t ? 'toets vandaag' : ex - t === 1 ? 'toets morgen' : `toets over ${ex - t} dagen`;
+    $('#exam').innerHTML = pager ? `<button class="pg" data-act="grp" data-dir="-1" aria-label="Vorige toets" ${i <= 0 ? 'disabled' : ''}>‹</button><div class="grow"><b>${esc(g)}</b><small>${when}${gs.length > 1 ? `<span class="dots">${gs.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>` : ''}</small></div><button class="pg" data-act="grp" data-dir="1" aria-label="Volgende toets" ${i >= gs.length - 1 ? 'disabled' : ''}>›</button>` : '';
+    document.body.classList.toggle('haspager', pager); }
   watchPips(); // in de les kun je de pagina niet wegvegen
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.go === view.name));
   // het typvak krijgt niet vanzelf de cursor: je tikt er zelf op als je wilt typen
@@ -685,6 +711,7 @@ const acts = {
   asksend: () => askStof($('#chatin').value),
   mode: d => { sfx('tick'); S.settings.onlyOpen = !!d.m; save(); render(); const el = $('#sheet'); if (el.innerHTML) { el.classList.add('still'); el.innerHTML = todaySheet(); } },
   today: () => { sfx('node'); const el = $('#sheet'); el.classList.remove('still'); el.innerHTML = todaySheet(); },
+  grp: d => setGroup(Number(d.dir)),
   reveal,
   pick: d => { // alleen de keuze bijwerken, niet het hele scherm: anders begint het poppetje opnieuw te bewegen
     sess.cur.picked = Number(d.i); sfx('pick');
@@ -769,3 +796,13 @@ document.addEventListener('keydown', e => {
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 screen.orientation?.lock?.('portrait').catch(() => {});
+
+/* ---------- vegen tussen toetsen op het startscherm ---------- */
+{ let sx = 0, sy = 0, on = false;
+  document.addEventListener('touchstart', e => { on = view.name === 'home' && !$('#sheet').innerHTML && e.touches.length === 1; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!on) return; on = false;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) setGroup(dx < 0 ? 1 : -1);
+  }, { passive: true });
+}

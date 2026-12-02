@@ -984,3 +984,20 @@ html.theming, html.theming body, html.theming header, html.theming nav, html.the
 .flame svg, .enter .flame svg { animation: none; }
 .flame { transform-origin: 50% 78%; animation: m-flick 1.7s ease-in-out .8s infinite; will-change: transform; }
 .enter .hero > .flame { animation: drop .7s cubic-bezier(.3, 1.3, .5, 1) both, m-flick 1.7s ease-in-out .8s infinite; }
+
+/* ================= toets bovenin: naam, wanneer, en vegen naar de volgende ================= */
+.exam:empty { display: none; }
+.exam { display: flex; align-items: center; gap: 6px; max-width: 516px; margin: 6px auto 0; }
+.exam .grow { text-align: center; min-width: 0; }
+.exam b { display: block; font-family: "Momo Trust Display", sans-serif; font-weight: 400; font-size: 19px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exam small { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--mute); font-size: 12.5px; }
+.exam .dots { display: inline-flex; gap: 5px; } .exam .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background .2s, transform .2s var(--out); } .exam .dots i.on { background: var(--ink); transform: scale(1.25); }
+.exam .pg { border: 0; box-shadow: none; background: none; min-height: 40px; width: 40px; padding: 0; font-size: 26px; line-height: 1; color: var(--mute); flex: none; }
+.exam .pg:disabled { opacity: .2; }
+body.haspager .unit { top: calc(98px + env(safe-area-inset-top)); }
+@keyframes swl { from { opacity: 0; transform: translateX(60px); } } @keyframes swr { from { opacity: 0; transform: translateX(-60px); } }
+#app.swl > * { animation: swl .34s var(--out) both; } #app.swr > * { animation: swr .34s var(--out) both; }
+header { flex-direction: column; align-items: stretch; gap: 0; }
+header .hud { flex: none; width: 100%; }
+.exam { width: 100%; }
+.exam b { font-size: 16.5px; }
